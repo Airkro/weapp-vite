@@ -1696,6 +1696,13 @@
       "timeout-minutes": 40,
       "steps": [
         {
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ (fromJSON(inputs.pr_context).checkoutSha) }}",
+            "persist-credentials": false
+          }
+        },
+        {
           "uses": "./.github/actions/run-consumer-node-support-v2",
           "with": {
             "pr_context": "${{ inputs.pr_context }}",
@@ -1728,6 +1735,13 @@
       "runs-on": "${{ inputs.runs_on }}",
       "timeout-minutes": 40,
       "steps": [
+        {
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ (fromJSON(inputs.pr_context).checkoutSha) }}",
+            "persist-credentials": false
+          }
+        },
         {
           "uses": "./.github/actions/run-consumer-node-support-v2",
           "with": {

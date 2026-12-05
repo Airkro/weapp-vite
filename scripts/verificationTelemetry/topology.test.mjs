@@ -80,6 +80,40 @@ it('keeps every composite of the node support waves frozen with the shared consu
   }
 })
 
+/** 本地 composite 必须先由 checkout 落到 workspace，GitHub 才能在 job 起始时解析 action.yml。 */
+function localActionsBeforeCheckout(workflow) {
+  const violations = []
+  for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
+    let checkedOut = false
+    for (const step of job.steps ?? []) {
+      const uses = step.uses ?? ''
+      if (uses.startsWith('actions/checkout@')) {
+        checkedOut = true
+      }
+      if (uses.startsWith('./.github/actions/') && !checkedOut) {
+        violations.push(`${id} ${uses}`)
+      }
+    }
+  }
+  return violations
+}
+
+it('loads every local composite action only after the workspace checkout', async () => {
+  const violations = []
+  for (const file of await fs.readdir(new URL('.github/workflows', root))) {
+    if (/\.ya?ml$/u.test(file)) {
+      for (const entry of localActionsBeforeCheckout(await readWorkflow(`.github/workflows/${file}`))) {
+        violations.push(`${file} ${entry}`)
+      }
+    }
+  }
+  expect(violations).toEqual([])
+  expect(localActionsBeforeCheckout({ jobs: { sample: { steps: [{ uses: './.github/actions/run-consumer-node-support-v2' }] } } }))
+    .toEqual(['sample ./.github/actions/run-consumer-node-support-v2'])
+  expect(localActionsBeforeCheckout({ jobs: { sample: { steps: [{ uses: 'actions/checkout@v7' }, { uses: './.github/actions/run-consumer-node-support-v2' }] } } }))
+    .toEqual([])
+})
+
 it('removes the retired topology switch from every workflow, action and frozen entry', async () => {
   for (const directory of ['.github/workflows', '.github/actions']) {
     for (const file of await fs.readdir(new URL(directory, root), { recursive: true })) {
