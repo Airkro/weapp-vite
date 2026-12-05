@@ -38,6 +38,8 @@ describe('independent CI preparation with unchanged validation scope', () => {
     expect(setup.id).toBe('toolchain')
     expect(command.jobs.run.outputs.node_version).toBe(`\${{ steps.toolchain.outputs.node-version }}`)
     expect(command.on.workflow_call.outputs.node_version.value).toBe(`\${{ jobs.run.outputs.node_version }}`)
+    expect(command.jobs.run.outputs.node_major).toBe(`\${{ steps.toolchain.outputs.node-major }}`)
+    expect(command.on.workflow_call.outputs.node_major.value).toBe(`\${{ jobs.run.outputs.node_major }}`)
 
     const quality = read('reusable-quality-platform.yml')
     expect(quality.jobs.build.with.node_version).toBe(`\${{ inputs.node_version }}`)
@@ -220,6 +222,22 @@ describe('independent CI preparation with unchanged validation scope', () => {
     expect(steps[verify].run).toContain('scripts/consumerArtifacts/manifest.mjs verify')
     expect(steps[pack]['continue-on-error']).toBeUndefined()
     expect(steps[verify]['continue-on-error']).toBeUndefined()
+  })
+
+  it('declares every reusable workflow output consumed through needs', () => {
+    for (const [name, workflow] of readWorkflowGraph('ci-pr.yml')) {
+      const serialized = JSON.stringify(workflow)
+      for (const [jobId, job] of Object.entries(workflow.jobs)) {
+        if (!job.uses?.startsWith('./.github/workflows/')) {
+          continue
+        }
+        const child = read(job.uses.split('/').at(-1))
+        const reference = new RegExp(`needs\\.${jobId}\\.outputs\\.([a-z0-9_]+)`, 'gu')
+        for (const [, output] of serialized.matchAll(reference)) {
+          expect(child.on.workflow_call.outputs?.[output], `${name} consumes undeclared ${jobId}.outputs.${output}`).toBeDefined()
+        }
+      }
+    }
   })
 
   it('keeps every nested candidate workflow read-only and protects cancellation evidence', () => {

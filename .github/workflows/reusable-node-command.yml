@@ -6,6 +6,9 @@ on:
       node_version:
         description: Actual full Node.js version used by this command
         value: ${{ jobs.run.outputs.node_version }}
+      node_major:
+        description: Major of the actual Node.js version used by this command
+        value: ${{ jobs.run.outputs.node_major }}
       node_support_matrix_26:
         description: Exact Node 26 versions selected by the frozen support plan
         value: ${{ jobs.run.outputs.node_support_matrix_26 }}
