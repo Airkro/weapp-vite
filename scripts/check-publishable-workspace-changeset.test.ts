@@ -127,6 +127,8 @@ it('isReleaseWorthyWorkspaceFile ignores test and docs noise', () => {
   assert.equal(isReleaseWorthyWorkspaceFile('packages/demo/test/index.test.ts', 'packages/demo'), false)
   assert.equal(isReleaseWorthyWorkspaceFile('packages/demo/README.md', 'packages/demo'), false)
   assert.equal(isReleaseWorthyWorkspaceFile('packages/demo/vitest.config.ts', 'packages/demo'), false)
+  assert.equal(isReleaseWorthyWorkspaceFile('packages/demo/vitest/partition.ts', 'packages/demo'), false)
+  assert.equal(isReleaseWorthyWorkspaceFile('packages/demo/src/vitest/partition.ts', 'packages/demo'), true)
 })
 
 it('requires a changeset for packaged skill instructions but not package-root contributor instructions', () => {
