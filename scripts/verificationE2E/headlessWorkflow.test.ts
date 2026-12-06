@@ -64,7 +64,7 @@ describe('complete headless DOM workflow sharding', () => {
     const runtimeCommand = commands.find(command => command.includes('e2e/scripts/run-e2e-suite.ts'))!
     expect(commands.filter(command => command.includes('pnpm vitest run'))).toHaveLength(1)
     expect(commands.filter(command => command.includes('e2e/scripts/run-e2e-suite.ts'))).toHaveLength(1)
-    const preparationIndex = commands.findIndex(command => command.includes('mkdirSync(\'.tmp/ide-dom-headless-preflight\''))
+    const preparationIndex = commands.findIndex(command => command.includes('mkdir -p .tmp/ide-dom-headless-preflight'))
     expect(preparationIndex).toBeGreaterThanOrEqual(0)
     expect(preparationIndex).toBeLessThan(commands.indexOf(cleanupCommand))
     expect(commands.indexOf(cleanupCommand)).toBeLessThan(commands.indexOf(runtimeCommand))

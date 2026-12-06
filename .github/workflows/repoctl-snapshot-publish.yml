@@ -13,7 +13,7 @@ defaults:
     shell: bash
 
 env:
-  SNAPSHOT_BUILDER_SHA256: 780aac7d7a55f2b8eeda5870cc0ffa87d6770dfb91068c228855ba824c6e33f3
+  SNAPSHOT_BUILDER_SHA256: d1b6ad7c2c65bf1579b912d4f680f6909b11f1d726399a354b6e4de12e6e7836
   SNAPSHOT_BUILDER_WORKFLOW: ".github/workflows/repoctl-snapshot-build.yml"
   SNAPSHOT_PUBLISHER_WORKFLOW: ".github/workflows/repoctl-snapshot-publish.yml"
   SNAPSHOT_BUILD_ENVIRONMENT: "pr-ci-approval"
@@ -54,11 +54,9 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           "$RUNNER_TEMP/repoctl-tools/node_modules/.bin/repo" release snapshot verify --run-id "$SOURCE_RUN_ID" --run-attempt "$SOURCE_RUN_ATTEMPT" --builder-workflow "$SNAPSHOT_BUILDER_WORKFLOW" --builder-sha256 "$SNAPSHOT_BUILDER_SHA256" --environment "$SNAPSHOT_BUILD_ENVIRONMENT" --out "$RUNNER_TEMP/snapshot-verified.json" --json
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const result = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/snapshot-verified.json`, 'utf8'));
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `pull_request=${result.plan.source.pullRequest}\nartifact_id=${result.evidence.buildArtifact.id}\n`);
-          NODE
+          printf 'pull_request=%s\nartifact_id=%s\n' \
+            "$(jq -r '.plan.source.pullRequest' "$RUNNER_TEMP/snapshot-verified.json")" \
+            "$(jq -r '.evidence.buildArtifact.id' "$RUNNER_TEMP/snapshot-verified.json")" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Publish the verified prepared tarballs
