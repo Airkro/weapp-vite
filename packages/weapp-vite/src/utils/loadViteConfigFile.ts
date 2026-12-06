@@ -254,8 +254,9 @@ async function writeEsmConfigWrapper(wrapperDir: string, configFile: string) {
   await fs.mkdir(wrapperDir, { recursive: true })
   const wrapperPath = path.join(wrapperDir, `.weapp-vite-config-${process.pid}-${randomUUID()}.mts`)
   const specifier = path.resolve(configFile).replaceAll('\\', '/')
-  // 用命名空间导入，配置缺少默认导出时仍交给 Vite 报出与原生 ESM 相同的错误。
-  await fs.writeFile(wrapperPath, `import * as mod from ${JSON.stringify(specifier)}\nexport default mod.default\n`)
+  // 动态读取默认导出：配置缺少默认导出时仍交给 Vite 报出与原生 ESM 相同的错误，
+  // 同时避免 Rolldown 输出带临时入口路径的静态分析警告（该警告不经过 Vite logger）。
+  await fs.writeFile(wrapperPath, `import * as mod from ${JSON.stringify(specifier)}\nexport default Reflect.get(mod, 'default')\n`)
   return wrapperPath
 }
 
