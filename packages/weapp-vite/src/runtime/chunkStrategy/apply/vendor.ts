@@ -3,7 +3,12 @@ import type { OutputBundle, OutputChunk, PluginContext } from 'rolldown'
 import type { SourceLike } from '../sourcemap'
 import { Buffer } from 'node:buffer'
 import { posix as path } from 'pathe'
-import { applyMagicStringChunkRewrite, replaceOutputChunkCode } from '../../../utils/outputChunk'
+import {
+  applyMagicStringChunkRewrite,
+  replaceOutputChunkCode,
+  resolveOutputChunkInlineSourceMap,
+  syncOutputChunkInlineSourceMap,
+} from '../../../utils/outputChunk'
 import { normalizeEncodedSourceMapLike } from '../../../utils/sourcemap'
 import { WEB_RUNTIME_APP_PRELUDE_CHUNK_FILE_BASENAME } from '../../config/internal/injectRequestGlobals/nativeInject'
 import { createChunkImporterIndex, findChunkImporters, updateImporters } from '../bundle'
@@ -125,12 +130,18 @@ export function applyVendorChunkLocalization(
   for (const [sourceFileName] of movable) {
     const sourceChunk = chunks.get(sourceFileName)!
     const targetFileName = targetFileNames.get(sourceFileName)!
+    const inlineSourceMap = hasInlineSourceMap(sourceChunk)
     const localizedChunk = rewriteLocalizedChunk(sourceFileName, targetFileName, sourceChunk, sourceMapAssets.get(sourceFileName)?.asset.source, targetFileNames)
+    if (inlineSourceMap) {
+      // 内联映射保持在 JS 内，按新目录重定基；不能额外落一份 JS 未引用的 .map。
+      rebaseInlineSourceMap(localizedChunk, sourceFileName, targetFileName)
+      localizedChunk.sourcemapFileName = null
+    }
 
     const unchangedSourceMap = localizedChunk.code === sourceChunk.code
       ? resolveSourceMapSource(sourceChunk.map, sourceMapAssets.get(sourceFileName)?.asset.source)
       : undefined
-    const sourceMapFileName = localizedChunk.map || unchangedSourceMap
+    const sourceMapFileName = !inlineSourceMap && (localizedChunk.map || unchangedSourceMap)
       ? reserveUniqueFileName(reservedFileNames, `${targetFileName}.map`)
       : undefined
     if (sourceMapFileName) {
@@ -145,19 +156,19 @@ export function applyVendorChunkLocalization(
     })
     options.onEmitChunk?.(targetFileName, localizedChunk)
 
-    if (localizedChunk.map) {
+    if (sourceMapFileName && localizedChunk.map) {
       const localizedSourceMap = normalizeEncodedSourceMapLike(localizedChunk.map)
       this.emitFile({
         type: 'asset',
-        fileName: sourceMapFileName!,
-        source: JSON.stringify(rebaseSourceMapLocation(localizedSourceMap, sourceFileName, sourceMapFileName!) ?? localizedChunk.map),
+        fileName: sourceMapFileName,
+        source: JSON.stringify(rebaseSourceMapLocation(localizedSourceMap, sourceFileName, sourceMapFileName) ?? localizedChunk.map),
       })
     }
-    else if (unchangedSourceMap) {
+    else if (sourceMapFileName && unchangedSourceMap) {
       this.emitFile({
         type: 'asset',
-        fileName: sourceMapFileName!,
-        source: rebaseSourceMapSource(unchangedSourceMap, sourceFileName, sourceMapFileName!),
+        fileName: sourceMapFileName,
+        source: rebaseSourceMapSource(unchangedSourceMap, sourceFileName, sourceMapFileName),
       })
     }
   }
@@ -292,6 +303,26 @@ function resolveMovableCandidates(
 }
 
 const SOURCE_MAPPING_URL_RE = /(\/\/[#@]\s*sourceMappingURL=)(?!data:)(\S+)\s*$/u
+
+const INLINE_SOURCE_MAP_RE = /\/\/[#@]\s*sourceMappingURL=data:application\/json/u
+
+function hasInlineSourceMap(chunk: OutputChunk) {
+  return INLINE_SOURCE_MAP_RE.test(chunk.code)
+}
+
+function rebaseInlineSourceMap(
+  chunk: OutputChunk,
+  sourceFileName: string,
+  targetFileName: string,
+) {
+  const map = normalizeEncodedSourceMapLike(chunk.map) ?? resolveOutputChunkInlineSourceMap(chunk)
+  const rebased = rebaseSourceMapLocation(map, sourceFileName, targetFileName)
+  if (!rebased) {
+    return false
+  }
+  chunk.map = rebased as any
+  return syncOutputChunkInlineSourceMap(chunk)
+}
 
 function rewriteLocalizedSourceMapReference(chunk: OutputChunk, sourceMapFileName: string) {
   if (!chunk.code.includes('sourceMappingURL=')) {

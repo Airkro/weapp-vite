@@ -77,15 +77,14 @@ export function rebaseSourceMapLocation(
     return map
   }
 
-  // sources 可能指到输出目录之外（如 node_modules）；虚拟根留出项目层，
-  // 避免解析到根目录后丢失相对层级。
-  const virtualRoot = '/__weapp_vite_project__/__weapp_vite_out__'
+  // sources 可能指到输出目录之外（如仓库根或祖先 node_modules）；直接用两个
+  // 目录的相对差值前缀拼接，保留完整的上级路径，避免固定虚拟根截断 `../`。
+  const directoryDelta = path.relative(targetDir, sourceDir)
   const rebase = (value: string) => {
     if (!isRelativeSourcePath(value)) {
       return value
     }
-    const absolute = path.resolve(virtualRoot, sourceDir, value)
-    return path.relative(path.resolve(virtualRoot, targetDir), absolute)
+    return path.normalize(path.join(directoryDelta, value))
   }
 
   if (typeof map.sourceRoot === 'string' && map.sourceRoot) {

@@ -1,5 +1,6 @@
 import type { NativeChunk } from './utils/nativeFixture'
-import { readFile, rm } from 'node:fs/promises'
+import { Buffer } from 'node:buffer'
+import { readdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { WEAPP_VITE_INJECTED_API_IDENTIFIER } from '@weapp-core/constants'
 import { describe, expect, it } from 'vitest'
@@ -28,6 +29,12 @@ async function expectSourceMapResolvesTo(root: string, mapDir: string, sources: 
     const resolved = path.resolve(root, 'dist', mapDir, source)
     await expect(readFile(resolved, 'utf8')).resolves.toBe(expectedSource)
   }
+}
+
+function readInlineSourceMap(code: string) {
+  const match = code.match(/\/\/[#@]\s*sourceMappingURL=data:application\/json(?:;charset=[^;,]*)?;base64,([a-z\d+/=]+)/iu)
+  expect(match).not.toBeNull()
+  return JSON.parse(Buffer.from(match![1], 'base64').toString('utf8')) as { sources: string[] }
 }
 
 describe('native sub-package vendor localization', () => {
@@ -160,6 +167,73 @@ describe('native sub-package vendor localization', () => {
     }
     finally {
       await rm(root, { recursive: true, force: true })
+    }
+  }, 600_000)
+
+  it('keeps localized inline source maps inline and rebases the data url', async () => {
+    const root = await createFixtureRoot('weapp-native-subpackage-vendor-inline-sourcemap-')
+    const chunks: NativeChunk[] = []
+    try {
+      const files = await buildFixture(root, false, chunks, {
+        appSource: 'App({})',
+        normalSubPackage: true,
+        pageSource: 'Page({})',
+        sourceMap: 'inline',
+        stableVendor: true,
+        subPackagePageSource: `import { acmeProbe } from 'acme-runtime'
+          globalThis.__pkgAcmeProbe = acmeProbe
+          Page({ data: {} })`,
+      })
+
+      const vendorFileName = [...files.keys()].find(fileName => fileName.startsWith('pkg/weapp-vendors/acme-runtime-'))
+      expect(vendorFileName).toBeDefined()
+      const vendorCode = files.get(vendorFileName!)!
+      // 内联输出必须保持 data URL，不能额外引用外置 .map。
+      expect(vendorCode).toContain('sourceMappingURL=data:application/json')
+      expect(vendorCode).not.toMatch(/sourceMappingURL=(?!data:)\S+/u)
+
+      const map = readInlineSourceMap(vendorCode)
+      const mapDir = path.posix.dirname(vendorFileName!)
+      expect(map.sources).toEqual(['../../../node_modules/acme-runtime/dist/index-abcdef.js'])
+      await expectSourceMapResolvesTo(root, mapDir, map.sources, `export const acmeProbe = 'acme-runtime'`)
+
+      const mapFiles = (await readdir(path.join(root, 'dist'), { recursive: true }))
+        .map(fileName => fileName.replaceAll('\\', '/'))
+        .filter(fileName => fileName.startsWith('pkg/weapp-vendors/') && fileName.endsWith('.map'))
+      expect(mapFiles).toEqual([])
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 600_000)
+
+  it('preserves source map paths that escape the project directory', async () => {
+    const base = await createFixtureRoot('weapp-native-subpackage-ancestor-vendor-')
+    const root = path.join(base, 'apps/demo')
+    const chunks: NativeChunk[] = []
+    try {
+      const files = await buildFixture(root, false, chunks, {
+        ancestorVendor: true,
+        appSource: 'App({})',
+        normalSubPackage: true,
+        pageSource: 'Page({})',
+        sourceMap: true,
+        subPackagePageSource: `import { ancestorProbe } from 'ancestor-vendor'
+          globalThis.__pkgAncestorProbe = ancestorProbe
+          Page({ data: {} })`,
+      })
+
+      const vendorFileName = [...files.keys()].find(fileName => fileName.startsWith('pkg/weapp-vendors/ancestor-vendor-'))
+      expect(vendorFileName).toBeDefined()
+      const vendorCode = files.get(vendorFileName!)!
+
+      const { mapDir, map } = await readVendorSourceMap(root, vendorCode, vendorFileName!)
+      // 源码位于项目目录之外的祖先 node_modules，固定虚拟根会截断多出来的 `../`。
+      expect(map.sources).toEqual(['../../../../../node_modules/ancestor-vendor/dist/index-abcdef.js'])
+      await expectSourceMapResolvesTo(root, mapDir, map.sources, `export const ancestorProbe = 'ancestor-vendor'`)
+    }
+    finally {
+      await rm(base, { recursive: true, force: true })
     }
   }, 600_000)
 })

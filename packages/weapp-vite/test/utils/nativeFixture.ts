@@ -12,6 +12,7 @@ import { createTestCompilerContext } from '../utils'
 export interface FixtureOptions {
   independent?: boolean
   appSource?: string
+  ancestorVendor?: boolean
   appPreludeMode?: WeappAppPreludeMode
   appPreludeSource?: string
   axios?: boolean
@@ -21,7 +22,7 @@ export interface FixtureOptions {
   networkDefaults?: MiniProgramNetworkDefaults
   normalSubPackage?: boolean
   pageSource?: string
-  sourceMap?: boolean
+  sourceMap?: boolean | 'inline'
   stableVendor?: boolean
   subPackagePageSource?: string
   subPackagePlatformVendor?: boolean
@@ -38,7 +39,7 @@ export const streamPageSource = `import { probe, ready } from 'eventsource-parse
   Page({ data: { ready } });`
 
 export async function writeFixture(root: string, options: FixtureOptions = {}) {
-  const { independent, appSource, appPreludeMode, appPreludeSource, axios, normalSubPackage, pageSource, stableVendor, subPackagePageSource, subPackagePlatformVendor, vue } = options
+  const { ancestorVendor, independent, appSource, appPreludeMode, appPreludeSource, axios, normalSubPackage, pageSource, stableVendor, subPackagePageSource, subPackagePlatformVendor, vue } = options
   const hasSubPackage = Boolean(independent || normalSubPackage)
   const files = {
     'package.json': JSON.stringify({
@@ -46,6 +47,7 @@ export async function writeFixture(root: string, options: FixtureOptions = {}) {
       private: true,
       dependencies: {
         'eventsource-parser': '*',
+        ...(ancestorVendor ? { 'ancestor-vendor': '*' } : {}),
         ...(axios ? { axios: '*' } : {}),
         ...(stableVendor ? { 'acme-runtime': '*' } : {}),
         ...(subPackagePlatformVendor ? { 'wx-probe': '*' } : {}),
@@ -111,6 +113,14 @@ export async function writeFixture(root: string, options: FixtureOptions = {}) {
   for (const [file, source] of Object.entries(files)) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true })
     await writeFile(path.join(root, file), source)
+  }
+  if (ancestorVendor) {
+    // 依赖位于项目目录之上的祖先 node_modules，模拟 mono-repo 里共享 vendor；
+    // 使用带哈希的 dist 入口触发 vendor chunk 拆分，才能观察到发布出的 `.map`。
+    const ancestorRoot = path.resolve(root, '../../node_modules/ancestor-vendor')
+    await mkdir(path.join(ancestorRoot, 'dist'), { recursive: true })
+    await writeFile(path.join(ancestorRoot, 'package.json'), JSON.stringify({ name: 'ancestor-vendor', version: '0.0.0', type: 'module', exports: './dist/index-abcdef.js' }))
+    await writeFile(path.join(ancestorRoot, 'dist', 'index-abcdef.js'), `export const ancestorProbe = 'ancestor-vendor'`)
   }
 }
 
@@ -214,7 +224,7 @@ export async function buildFixture(
       logLevel: 'silent',
       build: {
         minify,
-        ...(sourceMap ? { sourcemap: true } : {}),
+        ...(sourceMap ? { sourcemap: sourceMap } : {}),
         ...(inject ? { rolldownOptions: { transform: { inject } } } : {}),
       },
       weapp: {
