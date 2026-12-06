@@ -902,6 +902,12 @@ export function createGenerateBundleHook(state: CorePluginState, isPluginBuild: 
           subPackageRoots,
           onLocalize: ({ sourceFileName, targetFileName, subPackageRoot }: VendorChunkLocalizationDetail) => {
             analysisChunks?.delete(sourceFileName)
+            // 安装器随后续 prelude 生成按产物路径反查；搬迁后同步登记新路径，
+            // 否则分包 prelude 会因旧根级路径匹配失败而丢失启动期安装。
+            const installerExportName = installerChunks.get(toPosixPath(sourceFileName))
+            if (installerExportName) {
+              installerChunks.set(toPosixPath(targetFileName), installerExportName)
+            }
             if (shouldLogChunks) {
               logger.info(`[分包] 分包 ${subPackageRoot} 已本地化构建依赖 ${sourceFileName} → ${targetFileName}。`)
             }

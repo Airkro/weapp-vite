@@ -2,7 +2,7 @@ import type { NativeChunk } from './utils/nativeFixture'
 import { Buffer } from 'node:buffer'
 import { readdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
-import { WEAPP_VITE_INJECTED_API_IDENTIFIER } from '@weapp-core/constants'
+import { APP_PRELUDE_REQUIRE_MARKER, WEAPP_VITE_INJECTED_API_IDENTIFIER } from '@weapp-core/constants'
 import { describe, expect, it } from 'vitest'
 import { buildFixture, createFixtureRoot, execute } from './utils/nativeFixture'
 
@@ -230,6 +230,15 @@ describe('native sub-package vendor localization', () => {
       expect(vendorCode).toContain('typeof fetch')
       expect(vendorCode).toContain('var fetch =')
       expect([...files.keys()].some(fileName => fileName.startsWith('weapp-vendors/eventsource-parser-'))).toBe(false)
+
+      // 安装器同样被下沉后，分包 prelude 必须按新路径解析，不能丢掉启动期安装。
+      const pkgPrelude = files.get('pkg/app.prelude.js')
+      expect(pkgPrelude).toContain('installWebRuntimeGlobals')
+      expect(pkgPrelude).toMatch(/require\("\.\/weapp-vendors\/[^"]+"\)/u)
+      expect(pkgPrelude).not.toMatch(/require\("\.\.\//u)
+      expect(files.get('pkg/pages/index/index.js')).toContain(`/* ${APP_PRELUDE_REQUIRE_MARKER} */require("../../app.prelude.js")`)
+      // 主包 prelude 不能反过来引用分包内的安装器。
+      expect(files.get('app.prelude.js')?.trim()).toBe('')
 
       const executed = execute(files, ['pages/index/index.js', 'pkg/pages/index/index.js'])
       expect((executed.context as any).__pkgAutoVendorProbe).toBe('function')
