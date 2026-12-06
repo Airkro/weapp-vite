@@ -1,7 +1,6 @@
 import type { ConfigEnv, Logger, LogLevel, UserConfigExport } from 'vite'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
-import os from 'node:os'
 import process from 'node:process'
 import path from 'pathe'
 import { createLogger, loadConfigFromFile } from 'vite'
@@ -271,21 +270,16 @@ async function withEsmConfigWrapper<T>(
   const nodeModulesDir = await findNearestDirectory(configDir, 'node_modules')
   const viteTempDir = nodeModulesDir ? path.join(nodeModulesDir, '.vite-temp') : undefined
   let wrapperPath: string | undefined
-  let scratchDir: string | undefined
   if (viteTempDir && !isSamePath(viteTempDir, configDir)) {
     try {
       wrapperPath = await writeEsmConfigWrapper(viteTempDir, configFile)
     }
     catch {
-      // 目录只读时留给下面的系统临时目录处理。
+      // 目录只读时回退到配置目录。
     }
   }
-  if (!wrapperPath && nodeModulesDir) {
-    // Vite 的 ESM 加载会把最终 bundle 也写进最近的 node_modules/.vite-temp；
-    // 依赖目录只读时在系统临时目录创建入口，避开同一个不可写位置。
-    scratchDir = await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-config-'))
-    wrapperPath = await writeEsmConfigWrapper(scratchDir, configFile)
-  }
+  // Vite 把最终 bundle 写在入口同目录：回退入口必须留在项目内，
+  // 否则变量形式的运行时 import() 会从临时目录解析，找不到项目依赖。
   wrapperPath ??= await writeEsmConfigWrapper(configDir, configFile)
   const wrapperRealPath = await fs.realpath(wrapperPath).catch(() => wrapperPath)
   try {
@@ -293,9 +287,6 @@ async function withEsmConfigWrapper<T>(
   }
   finally {
     await fs.rm(wrapperPath, { force: true }).catch(() => {})
-    if (scratchDir) {
-      await fs.rm(scratchDir, { recursive: true, force: true }).catch(() => {})
-    }
   }
 }
 

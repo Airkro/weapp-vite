@@ -352,7 +352,7 @@ export default {
     }
   })
 
-  it('falls back to a writable temporary directory when the vite temp directory is not writable', async () => {
+  it('falls back to the config directory when the vite temp directory cannot be created', async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-'))
     tempDirs.push(tempDir)
     await fs.mkdir(path.join(tempDir, 'node_modules'), { recursive: true })
@@ -378,12 +378,11 @@ export default {
 
     expect(wrapperPath).toBeDefined()
     const resolvedWrapperPath = String(wrapperPath)
-    const scratchDir = path.dirname(resolvedWrapperPath)
+    const wrapperDir = path.dirname(resolvedWrapperPath)
     expect(path.extname(resolvedWrapperPath)).toBe('.mts')
-    expect(normalize(scratchDir)).not.toBe(normalize(tempDir))
-    expect(normalize(scratchDir)).not.toContain('.vite-temp')
+    // Vite 把最终 bundle 写在入口同目录，回退入口必须留在配置目录以保留项目依赖解析。
+    expect(normalize(wrapperDir)).toBe(normalize(tempDir))
     await expect(fs.access(resolvedWrapperPath)).rejects.toThrow()
-    await expect(fs.access(scratchDir)).rejects.toThrow()
   })
 
   it('continues past node_modules entries that cannot be statted', async () => {

@@ -129,7 +129,15 @@ describe('loadViteConfigFile with the real bundle loader', () => {
     await fs.mkdir(viteTempDir, { recursive: true })
     await fs.chmod(viteTempDir, 0o555)
     const configFile = path.join(tempDir, 'vite.config.ts')
-    await fs.writeFile(configFile, 'import { value } from "esm-only"\nexport default { value }\n')
+    await fs.writeFile(
+      configFile,
+      [
+        'import { value } from "esm-only"',
+        'const pluginName = process.env.WEAPP_TEST_PLUGIN ?? "esm-only"',
+        'export default async () => ({ value, dynamicValue: (await import(pluginName)).value })',
+        '',
+      ].join('\n'),
+    )
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
@@ -139,50 +147,13 @@ describe('loadViteConfigFile with the real bundle loader', () => {
         tempDir,
       )
 
-      expect(loaded?.config).toMatchObject({ value: 'esm-value' })
+      expect(loaded?.config).toMatchObject({ value: 'esm-value', dynamicValue: 'esm-value' })
       expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
       expect(errorSpy).not.toHaveBeenCalled()
     }
     finally {
       errorSpy.mockRestore()
       await fs.chmod(viteTempDir, 0o755)
-    }
-  })
-
-  it('falls back to the system temp directory when .vite-temp is occupied by a file', async () => {
-    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
-    tempDirs.push(tempDir)
-    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'typeless-config-fixture' }))
-    const dependencyDir = path.join(tempDir, 'node_modules', 'esm-only')
-    await fs.mkdir(dependencyDir, { recursive: true })
-    await fs.writeFile(path.join(dependencyDir, 'package.json'), JSON.stringify({
-      name: 'esm-only',
-      type: 'module',
-      exports: {
-        import: './index.js',
-      },
-    }))
-    await fs.writeFile(path.join(dependencyDir, 'index.js'), 'export const value = "esm-value"\n')
-    const viteTempPath = path.join(tempDir, 'node_modules', '.vite-temp')
-    await fs.writeFile(viteTempPath, 'blocked')
-    const configFile = path.join(tempDir, 'vite.config.ts')
-    await fs.writeFile(configFile, 'import { value } from "esm-only"\nexport default { value }\n')
-
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      const loaded = await loadViteConfigFile(
-        { command: 'build', mode: 'production' },
-        configFile,
-        tempDir,
-      )
-
-      expect(loaded?.config).toMatchObject({ value: 'esm-value' })
-      expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
-      expect(errorSpy).not.toHaveBeenCalled()
-      await expect(fs.readFile(viteTempPath, 'utf8')).resolves.toBe('blocked')
-    }
-    finally {
-      errorSpy.mockRestore()
     }
   })
 
