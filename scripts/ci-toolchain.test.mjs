@@ -20,7 +20,7 @@ describe('CI toolchain policy', () => {
     ])
     expect(policy.node.supportMajors).toEqual([24, 26])
     expect(policy.bun.matrix).toEqual(['1.4.2', 'latest'])
-    expect(policy.parallel).toEqual({ default: 4, macos: 2 })
+    expect(policy.parallel).toEqual({ default: 4, macos: 3 })
   })
 
   it('rejects a floating macOS label', () => {

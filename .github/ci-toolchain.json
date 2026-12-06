@@ -32,6 +32,6 @@
   },
   "parallel": {
     "default": 4,
-    "macos": 2
+    "macos": 3
   }
 }
