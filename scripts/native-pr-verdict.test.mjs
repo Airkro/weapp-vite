@@ -89,6 +89,25 @@ describe('native PR frozen snapshot verdict', () => {
     }
   })
 
+  it('accepts a deferred selected job only when another job has already failed', () => {
+    const state = fixture(['ci', 'ci-dimina', 'ci-performance'])
+    state.needs['ci-dimina'].result = 'skipped'
+    state.needs['ci-performance'].result = 'failure'
+    expect(() => assertFixture(state)).toThrow('Native PR job ci-performance must be success')
+    try {
+      assertFixture(state)
+    }
+    catch (error) {
+      expect(error.message).not.toContain('ci-dimina')
+    }
+  })
+
+  it('rejects a skipped selected job when no job has failed', () => {
+    const state = fixture(['ci', 'ci-dimina'])
+    state.needs['ci-dimina'].result = 'skipped'
+    expect(() => assertFixture(state)).toThrow('Native PR job ci-dimina must be success')
+  })
+
   it.each(names.filter(name => !['ci', 'ci-performance'].includes(name)))('requires nonselected job %s to be exactly skipped', (name) => {
     for (const result of ['success', 'failure', 'cancelled', 'neutral', null, undefined]) {
       const state = fixture()

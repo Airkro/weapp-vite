@@ -21,10 +21,23 @@ export function assertNativePrVerdict(context, needs, profiles) {
   assert(context.documentationOnly ? selected.length === 0 : selected.length > 0, 'Frozen snapshot must select profiles or documentation only')
   assert(record(needs), 'Invalid native PR job results')
   assert.deepEqual(sortedKeys(needs), ['approval', 'plan', ...names, 'documentation'].sort(), 'Incomplete or unknown native PR job results')
+  const results = {}
   for (const name of ['approval', 'plan', ...names, 'documentation']) {
-    const expected = name === 'approval' || name === 'plan' || (name === 'documentation' ? context.documentationOnly : context.selections[name]) ? 'success' : 'skipped'
     assert(record(needs[name]), `Invalid native PR job result: ${name}`)
-    assert.equal(needs[name].result, expected, `Native PR job ${name} must be ${expected}`)
+    results[name] = needs[name].result
+  }
+  assert.equal(results.approval, 'success', 'Native PR job approval must be success')
+  assert.equal(results.plan, 'success', 'Native PR job plan must be success')
+  const documentation = context.documentationOnly ? 'success' : 'skipped'
+  assert.equal(results.documentation, documentation, `Native PR job documentation must be ${documentation}`)
+  // 延后任务会因上游失败被跳过；只有本轮已有真实失败时才承认这种跳过，失败原因仍由对应任务报出。
+  const failed = Object.values(results).some(result => !['success', 'skipped'].includes(result))
+  for (const name of names) {
+    if (!context.selections[name]) {
+      assert.equal(results[name], 'skipped', `Native PR job ${name} must be skipped`)
+      continue
+    }
+    assert(results[name] === 'success' || (results[name] === 'skipped' && failed), `Native PR job ${name} must be success`)
   }
   return context
 }
