@@ -833,23 +833,6 @@ export function createGenerateBundleHook(state: CorePluginState, isPluginBuild: 
       rewriteBundleDynamicGlobalResolution(rewriteBundle)
       checkpointRewrite('generateRewritePlatformMs')
 
-      if (!subPackageMeta && !configService.isDev) {
-        // 先完成平台 API、动态全局与 npm 导入等 bundle 级脚本改写，搬迁后的 vendor 才能保留原有行为。
-        // 只有完整产物才能判定入口可达集合；局部 HMR 产物可能暂时缺少主包引用者。
-        applyVendorChunkLocalization.call(this, rolldownBundle, {
-          onEmitChunk: analysisChunks
-            ? (fileName, chunk) => analysisChunks.set(fileName, chunk)
-            : undefined,
-          subPackageRoots,
-          onLocalize: ({ sourceFileName, targetFileName, subPackageRoot }: VendorChunkLocalizationDetail) => {
-            analysisChunks?.delete(sourceFileName)
-            if (shouldLogChunks) {
-              logger.info(`[分包] 分包 ${subPackageRoot} 已本地化构建依赖 ${sourceFileName} → ${targetFileName}。`)
-            }
-          },
-        })
-      }
-
       const appPreludePath = scanService.appEntry?.preludePath
       const appPreludeOptions = resolveAppPreludeOptions(state)
       const usesNativeCustomAppPrelude = appPreludeOptions.mode === 'usage'
@@ -889,25 +872,45 @@ export function createGenerateBundleHook(state: CorePluginState, isPluginBuild: 
             requestGlobalsEagerTargets,
           )
         : new Map<string, string>()
-      if (injectRequestGlobalsOptions?.targets?.length) {
-        if (!usesNativeWebRuntimeInject) {
-          injectRequestGlobalsPassiveBindings(rolldownBundle, installerChunks, injectRequestGlobalsOptions.targets, injectRequestGlobalsOptions.mode, state.entriesMap, requestGlobalsAnalysis)
-          injectRequestGlobalsLocalBindings(
-            rolldownBundle,
-            installerChunks,
-            injectRequestGlobalsOptions.targets,
-            injectRequestGlobalsOptions.mode,
-            state.entriesMap,
-            injectRequestGlobalsOptions.networkDefaults,
-            requestGlobalsAnalysis,
-          )
-          injectRequestGlobalsAppRegistration(rolldownBundle, installerChunks)
-          injectAxiosFetchAdapterEnv(rolldownBundle)
-          // 开发产物跨局部重建复用，不能删除下一轮原始 runtime 仍会引用的支持块。
-          if (!configService.isDev) {
-            collapseRequestGlobalsRuntimeSupportChunk(rolldownBundle)
-          }
+      if (injectRequestGlobalsOptions?.targets?.length && !usesNativeWebRuntimeInject) {
+        injectRequestGlobalsPassiveBindings(rolldownBundle, installerChunks, injectRequestGlobalsOptions.targets, injectRequestGlobalsOptions.mode, state.entriesMap, requestGlobalsAnalysis)
+        injectRequestGlobalsLocalBindings(
+          rolldownBundle,
+          installerChunks,
+          injectRequestGlobalsOptions.targets,
+          injectRequestGlobalsOptions.mode,
+          state.entriesMap,
+          injectRequestGlobalsOptions.networkDefaults,
+          requestGlobalsAnalysis,
+        )
+        injectAxiosFetchAdapterEnv(rolldownBundle)
+        // 开发产物跨局部重建复用，不能删除下一轮原始 runtime 仍会引用的支持块。
+        if (!configService.isDev) {
+          collapseRequestGlobalsRuntimeSupportChunk(rolldownBundle)
         }
+      }
+
+      if (!subPackageMeta && !configService.isDev) {
+        // 平台 API、动态全局、npm 导入以及 request-globals 运行时、透传绑定与 axios 适配都是
+        // bundle 级脚本改写，必须先于搬迁完成；搬迁块以 emitFile 资产落盘，后续按 bundle
+        // 遍历的注入看不到它。应用注册只处理未搬迁块，避免主包入口反过来引用分包文件。
+        // 只有完整产物才能判定入口可达集合；局部 HMR 产物可能暂时缺少主包引用者。
+        applyVendorChunkLocalization.call(this, rolldownBundle, {
+          onEmitChunk: analysisChunks
+            ? (fileName, chunk) => analysisChunks.set(fileName, chunk)
+            : undefined,
+          subPackageRoots,
+          onLocalize: ({ sourceFileName, targetFileName, subPackageRoot }: VendorChunkLocalizationDetail) => {
+            analysisChunks?.delete(sourceFileName)
+            if (shouldLogChunks) {
+              logger.info(`[分包] 分包 ${subPackageRoot} 已本地化构建依赖 ${sourceFileName} → ${targetFileName}。`)
+            }
+          },
+        })
+      }
+
+      if (injectRequestGlobalsOptions?.targets?.length && !usesNativeWebRuntimeInject) {
+        injectRequestGlobalsAppRegistration(rolldownBundle, installerChunks)
       }
 
       checkpointRewrite('generateRewriteRequestGlobalsMs')

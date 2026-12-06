@@ -13,6 +13,8 @@ export interface FixtureOptions {
   independent?: boolean
   appSource?: string
   ancestorVendor?: boolean
+  autoVendorFetch?: boolean
+  autoWebRuntime?: boolean
   appPreludeMode?: WeappAppPreludeMode
   appPreludeSource?: string
   axios?: boolean
@@ -39,7 +41,7 @@ export const streamPageSource = `import { probe, ready } from 'eventsource-parse
   Page({ data: { ready } });`
 
 export async function writeFixture(root: string, options: FixtureOptions = {}) {
-  const { ancestorVendor, independent, appSource, appPreludeMode, appPreludeSource, axios, normalSubPackage, pageSource, stableVendor, subPackagePageSource, subPackagePlatformVendor, vue } = options
+  const { ancestorVendor, autoVendorFetch, independent, appSource, appPreludeMode, appPreludeSource, axios, normalSubPackage, pageSource, stableVendor, subPackagePageSource, subPackagePlatformVendor, vue } = options
   const hasSubPackage = Boolean(independent || normalSubPackage)
   const files = {
     'package.json': JSON.stringify({
@@ -70,11 +72,24 @@ export async function writeFixture(root: string, options: FixtureOptions = {}) {
     [`src/pages/index/index.${vue ? 'vue' : 'ts'}`]: pageSource ?? streamPageSource,
     'src/pages/index/index.json': '{}',
     'src/pages/index/index.wxml': '<view>{{ready}}</view>',
-    'node_modules/eventsource-parser/package.json': JSON.stringify({ name: 'eventsource-parser', version: '0.0.0', type: 'module', exports: { './stream': './stream.js' } }),
+    'node_modules/eventsource-parser/package.json': JSON.stringify({
+      name: 'eventsource-parser',
+      version: '0.0.0',
+      type: 'module',
+      exports: autoVendorFetch
+        ? { '.': './dist/index-abcdef.js', './stream': './stream.js' }
+        : { './stream': './stream.js' },
+    }),
     // 模拟第三方模块真实执行边界，不能让业务页先显式调用 installer 掩盖顺序问题。
     'node_modules/eventsource-parser/stream.js': `export class ParserStream extends TransformStream {}
       export const probe = new ParserStream();
       export const ready = probe instanceof ParserStream;`,
+    ...(autoVendorFetch
+      ? {
+          // 模块初始化阶段直接读取自由变量 fetch；哈希入口触发 vendor chunk 拆分与下沉。
+          'node_modules/eventsource-parser/dist/index-abcdef.js': `export const vendorProbe = typeof fetch`,
+        }
+      : {}),
     ...(axios
       ? {
           'node_modules/axios/package.json': JSON.stringify({ name: 'axios', version: '0.0.0', type: 'module', exports: './index.js' }),
@@ -202,7 +217,7 @@ export async function buildFixture(
   chunks: NativeChunk[],
   fixtureOptions: FixtureOptions = {},
 ) {
-  const { appPreludeMode, globalTargets, inject, injectWeapi, networkDefaults, sourceMap, targets, vue, webRuntimeEnabled, webRuntimeScope = 'top-level' } = fixtureOptions
+  const { appPreludeMode, autoWebRuntime, globalTargets, inject, injectWeapi, networkDefaults, sourceMap, targets, vue, webRuntimeEnabled, webRuntimeScope = 'top-level' } = fixtureOptions
   const webRuntimeConfig = {
     enabled: webRuntimeEnabled ?? true,
     ...(targets ? { targets } : {}),
@@ -233,8 +248,11 @@ export async function buildFixture(
         vue: { enable: vue ?? false },
         npm: { enable: false },
         ...(injectWeapi ? { injectWeapi } : {}),
-        appPrelude: appPreludeConfig,
-        ...(webRuntimeScope === 'top-level' ? { injectWebRuntimeGlobals: webRuntimeConfig } : {}),
+        // auto 模式由 package.json 依赖规则推导目标，空配置对象即默认规则；不启用 native appPrelude。
+        ...(autoWebRuntime ? {} : { appPrelude: appPreludeConfig }),
+        ...(autoWebRuntime
+          ? { injectWebRuntimeGlobals: {} }
+          : webRuntimeScope === 'top-level' ? { injectWebRuntimeGlobals: webRuntimeConfig } : {}),
       },
       plugins: [
         ...(inject

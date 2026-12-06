@@ -207,6 +207,38 @@ describe('native sub-package vendor localization', () => {
     }
   }, 600_000)
 
+  it('keeps request-global bindings on a localized vendor that reads a free global at init', async () => {
+    const root = await createFixtureRoot('weapp-native-subpackage-auto-vendor-')
+    const chunks: NativeChunk[] = []
+    try {
+      const files = await buildFixture(root, false, chunks, {
+        appSource: 'App({})',
+        autoVendorFetch: true,
+        autoWebRuntime: true,
+        normalSubPackage: true,
+        pageSource: 'Page({})',
+        subPackagePageSource: `import { vendorProbe } from 'eventsource-parser'
+          globalThis.__pkgAutoVendorProbe = vendorProbe
+          Page({ data: {} })`,
+      })
+
+      const vendorFileName = [...files.keys()].find(fileName => fileName.startsWith('pkg/weapp-vendors/eventsource-parser-'))
+      expect(vendorFileName).toBeDefined()
+      const vendorCode = files.get(vendorFileName!)!
+      // auto 模式只提前安装 eager 目标，非 eager 全局必须在消费作用域内绑定；
+      // 搬迁发生在注入之后，下沉块才能带上自己的运行时与绑定。
+      expect(vendorCode).toContain('typeof fetch')
+      expect(vendorCode).toContain('var fetch =')
+      expect([...files.keys()].some(fileName => fileName.startsWith('weapp-vendors/eventsource-parser-'))).toBe(false)
+
+      const executed = execute(files, ['pages/index/index.js', 'pkg/pages/index/index.js'])
+      expect((executed.context as any).__pkgAutoVendorProbe).toBe('function')
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 600_000)
+
   it('preserves source map paths that escape the project directory', async () => {
     const base = await createFixtureRoot('weapp-native-subpackage-ancestor-vendor-')
     const root = path.join(base, 'apps/demo')
