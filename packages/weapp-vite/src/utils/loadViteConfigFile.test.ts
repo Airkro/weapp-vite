@@ -386,6 +386,35 @@ export default {
     await expect(fs.access(scratchDir)).rejects.toThrow()
   })
 
+  it('continues past node_modules entries that cannot be statted', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-')))
+    tempDirs.push(tempDir)
+    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'fixture' }))
+    // 自引用链接会让 stat 失败；与 Vite 一致，视为不存在并继续向上查找。
+    const nodeModulesLink = path.join(tempDir, 'node_modules')
+    await fs.symlink(nodeModulesLink, nodeModulesLink, process.platform === 'win32' ? 'junction' : 'dir')
+    const configFile = path.join(tempDir, 'weapp-vite.config.ts')
+    await fs.writeFile(configFile, 'export default {}')
+
+    let wrapperPath: string | undefined
+    loadConfigFromFileMock.mockImplementationOnce(async () => {
+      throw createEsmOnlyRequireError()
+    })
+    loadConfigFromFileMock.mockImplementationOnce(async (_configEnv, target: string) => {
+      wrapperPath = target
+      return { config: {}, path: target, dependencies: [target] }
+    })
+
+    await loadViteConfigFile(
+      { command: 'build', mode: 'production' },
+      configFile,
+      tempDir,
+    )
+
+    expect(path.extname(String(wrapperPath))).toBe('.mts')
+    await expect(fs.access(String(wrapperPath))).rejects.toThrow()
+  })
+
   it('rewrites the temporary entry path in Vite diagnostics', async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-'))
     tempDirs.push(tempDir)

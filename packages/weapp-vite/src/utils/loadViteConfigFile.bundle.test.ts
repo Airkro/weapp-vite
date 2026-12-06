@@ -68,6 +68,24 @@ describe('loadViteConfigFile with the real bundle loader', () => {
     expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
   })
 
+  it('skips package.json entries that cannot be read as manifests', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
+    tempDirs.push(tempDir)
+    // Vite 会跳过无法作为清单读取的条目，继续向上查找。
+    await fs.mkdir(path.join(tempDir, 'package.json'))
+    const configFile = path.join(tempDir, 'vite.config.ts')
+    await fs.writeFile(configFile, 'export default { value: "directory-manifest" }\n')
+
+    const loaded = await loadViteConfigFile(
+      { command: 'build', mode: 'production' },
+      configFile,
+      tempDir,
+    )
+
+    expect(loaded?.config).toMatchObject({ value: 'directory-manifest' })
+    expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
+  })
+
   it.skipIf(process.platform === 'win32')('loads typeless configs when the vite temp directory is read-only', async () => {
     const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
     tempDirs.push(tempDir)

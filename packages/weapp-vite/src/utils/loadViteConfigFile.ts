@@ -103,10 +103,8 @@ async function findNearestDirectory(startDir: string, name: string) {
         return candidate
       }
     }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw error
-      }
+    catch {
+      // 与 Vite 的 tryStatSync 一致：无法读取的候选视为不存在，继续向上查找。
     }
     const parentDir = path.dirname(currentDir)
     if (parentDir === currentDir) {
@@ -135,10 +133,8 @@ async function resolveConfigModuleType(configFile: string) {
       const type = record && typeof record === 'object' ? record.type : undefined
       return typeof type === 'string' ? type : undefined
     }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw error
-      }
+    catch {
+      // 与 Vite 的 findNearestPackageData 一致：损坏、不可读或非文件的清单视为不存在，继续向上查找。
     }
     const parentDir = path.dirname(currentDir)
     if (parentDir === currentDir) {
