@@ -454,6 +454,43 @@ export default {
     }
   })
 
+  it('rewrites the temporary entry path when the config path contains replacement patterns', async () => {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-$&-'))
+    tempDirs.push(tempDir)
+    await fs.mkdir(path.join(tempDir, 'node_modules'), { recursive: true })
+    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'fixture' }))
+    const configFile = path.join(tempDir, 'weapp-vite.config.ts')
+    await fs.writeFile(configFile, 'export default {}')
+
+    let wrapperPath: string | undefined
+    let logger: Logger | undefined
+    loadConfigFromFileMock.mockImplementationOnce(async () => {
+      throw createEsmOnlyRequireError()
+    })
+    loadConfigFromFileMock.mockImplementationOnce(async (_configEnv, target: string, _root, _level, customLogger) => {
+      wrapperPath = target
+      logger = customLogger
+      return { config: {}, path: target, dependencies: [target] }
+    })
+
+    await loadViteConfigFile(
+      { command: 'build', mode: 'production' },
+      configFile,
+      tempDir,
+    )
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      logger?.error(`failed to load config from ${String(wrapperPath)}`)
+      const printed = String(errorSpy.mock.calls[0]?.[0])
+      expect(printed).toContain(normalize(configFile))
+      expect(printed).not.toContain(String(wrapperPath))
+    }
+    finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it('loads ESM projects from the original config path', async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-'))
     tempDirs.push(tempDir)

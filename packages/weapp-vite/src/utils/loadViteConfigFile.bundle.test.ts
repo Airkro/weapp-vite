@@ -149,6 +149,73 @@ describe('loadViteConfigFile with the real bundle loader', () => {
     }
   })
 
+  it('loads typeless CommonJS-style configs that also import ESM-only dependencies', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
+    tempDirs.push(tempDir)
+    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'typeless-config-fixture' }))
+    const dependencyDir = path.join(tempDir, 'node_modules', 'esm-only')
+    await fs.mkdir(dependencyDir, { recursive: true })
+    await fs.writeFile(path.join(dependencyDir, 'package.json'), JSON.stringify({
+      name: 'esm-only',
+      type: 'module',
+      exports: {
+        import: './index.js',
+      },
+    }))
+    await fs.writeFile(path.join(dependencyDir, 'index.js'), 'export const value = "esm-value"\n')
+    const configFile = path.join(tempDir, 'vite.config.ts')
+    await fs.writeFile(configFile, 'import { value } from "esm-only"\nmodule.exports = { value }\n')
+
+    const loaded = await loadViteConfigFile(
+      { command: 'build', mode: 'production' },
+      configFile,
+      tempDir,
+    )
+
+    expect(loaded?.config).toMatchObject({ value: 'esm-value' })
+    expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
+  })
+
+  it('reports a missing default export without exposing the temporary entry', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
+    tempDirs.push(tempDir)
+    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'typeless-config-fixture' }))
+    const dependencyDir = path.join(tempDir, 'node_modules', 'esm-only')
+    await fs.mkdir(dependencyDir, { recursive: true })
+    await fs.writeFile(path.join(dependencyDir, 'package.json'), JSON.stringify({
+      name: 'esm-only',
+      type: 'module',
+      exports: {
+        import: './index.js',
+      },
+    }))
+    await fs.writeFile(path.join(dependencyDir, 'index.js'), 'export const value = "esm-value"\n')
+    const configFile = path.join(tempDir, 'vite.config.ts')
+    await fs.writeFile(configFile, 'import { value } from "esm-only"\nexport const named = value\n')
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      let error: Error | undefined
+      try {
+        await loadViteConfigFile(
+          { command: 'build', mode: 'production' },
+          configFile,
+          tempDir,
+        )
+      }
+      catch (cause) {
+        error = cause as Error
+      }
+
+      expect(error?.message).toContain('config must export or return an object.')
+      const diagnostics = [errorSpy.mock.calls.map(call => String(call[0])).join('\n'), error?.message ?? '', error?.stack ?? '']
+      expect(diagnostics.join('\n')).not.toContain('.weapp-vite-config-')
+    }
+    finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it('loads an import-only ESM dependency from a typeless TypeScript config', async () => {
     const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
     tempDirs.push(tempDir)

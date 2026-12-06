@@ -165,7 +165,8 @@ function rewriteWrapperPathInText(text: string, wrapperPaths: string[], configFi
   let rewritten = text
   for (const wrapperPath of wrapperPaths) {
     for (const candidate of collectWrapperPathCandidates(wrapperPath)) {
-      rewritten = rewritten.replaceAll(candidate, resolvedConfigFile)
+      // 用函数替换，避免配置路径里的 `$&` 等替换模式被展开。
+      rewritten = rewritten.replaceAll(candidate, () => resolvedConfigFile)
     }
   }
   return rewritten
@@ -253,7 +254,8 @@ async function writeEsmConfigWrapper(wrapperDir: string, configFile: string) {
   await fs.mkdir(wrapperDir, { recursive: true })
   const wrapperPath = path.join(wrapperDir, `.weapp-vite-config-${process.pid}-${randomUUID()}.mts`)
   const specifier = path.resolve(configFile).replaceAll('\\', '/')
-  await fs.writeFile(wrapperPath, `export { default } from ${JSON.stringify(specifier)}\n`)
+  // 用命名空间导入，配置缺少默认导出时仍交给 Vite 报出与原生 ESM 相同的错误。
+  await fs.writeFile(wrapperPath, `import * as mod from ${JSON.stringify(specifier)}\nexport default mod.default\n`)
   return wrapperPath
 }
 
