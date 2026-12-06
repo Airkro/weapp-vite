@@ -155,13 +155,16 @@ describe('ordinary CI Node setup before candidate installation', () => {
     expect(pnpm.outputs['node-version']!.value).toBe('${{ steps.toolchain.outputs.node-version }}')
     expect(pnpm.runs.steps.find(step => step.name === 'Freeze actual toolchain identity')!.if).toBe('inputs.freeze-toolchain == \'true\'')
     expect(pnpm.runs.steps.find(step => step.uses?.startsWith('pnpm/action-setup@'))!.with).toEqual({ package_json_file: '${{ inputs.package-json-file }}' })
-    // 同一 Node 分波的两个作业共用一份 composite，波次先后只由 needs 保证。
+    // 同一 Node 分波的两个作业共用一份 composite；本地 action 前必须先 checkout 到 workspace。
     for (const [composite, jobs] of [
       ['run-consumer-node-support-v2', ['node-support-v2', 'node-support-v2-node-24']],
     ] as const) {
       expect(setupNodeSteps(composite).find(step => step.uses === './.github/actions/verify-consumer-node-support')!.with).toEqual({ node_version: '${{ inputs.node_version }}' })
       for (const job of jobs) {
-        expect(workflow('reusable-consumer-platform.yml').jobs[job]!.steps).toEqual([{ uses: `./.github/actions/${composite}`, with: expect.objectContaining({ node_version: '${{ matrix.node }}' }) }])
+        expect(workflow('reusable-consumer-platform.yml').jobs[job]!.steps).toEqual([
+          { uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', with: { 'ref': '${{ (fromJSON(inputs.pr_context).checkoutSha) }}', 'persist-credentials': false } },
+          { uses: `./.github/actions/${composite}`, with: expect.objectContaining({ node_version: '${{ matrix.node }}' }) },
+        ])
       }
     }
     const scaffold = workflow('validate-ci-create-weapp-vite.yml').jobs.smoke!.steps!.find(step => step.uses === './.github/actions/setup-frozen-job')!
