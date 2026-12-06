@@ -51,6 +51,23 @@ describe('loadViteConfigFile with the real bundle loader', () => {
     expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
   })
 
+  it('loads configs whose package.json starts with a UTF-8 BOM', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
+    tempDirs.push(tempDir)
+    await fs.writeFile(path.join(tempDir, 'package.json'), `\uFEFF${JSON.stringify({ type: 'module' })}`)
+    const configFile = path.join(tempDir, 'vite.config.ts')
+    await fs.writeFile(configFile, 'export default { value: "bom" }\n')
+
+    const loaded = await loadViteConfigFile(
+      { command: 'build', mode: 'production' },
+      configFile,
+      tempDir,
+    )
+
+    expect(loaded?.config).toMatchObject({ value: 'bom' })
+    expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
+  })
+
   it.skipIf(process.platform === 'win32')('loads typeless configs when the vite temp directory is read-only', async () => {
     const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
     tempDirs.push(tempDir)
@@ -72,6 +89,44 @@ describe('loadViteConfigFile with the real bundle loader', () => {
       expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
     }
     finally {
+      await fs.chmod(viteTempDir, 0o755)
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('retries typeless configs when the vite temp directory is read-only', async () => {
+    const tempDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'weapp-vite-load-config-real-')))
+    tempDirs.push(tempDir)
+    await fs.writeFile(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'typeless-config-fixture' }))
+    const dependencyDir = path.join(tempDir, 'node_modules', 'esm-only')
+    await fs.mkdir(dependencyDir, { recursive: true })
+    await fs.writeFile(path.join(dependencyDir, 'package.json'), JSON.stringify({
+      name: 'esm-only',
+      type: 'module',
+      exports: {
+        import: './index.js',
+      },
+    }))
+    await fs.writeFile(path.join(dependencyDir, 'index.js'), 'export const value = "esm-value"\n')
+    const viteTempDir = path.join(tempDir, 'node_modules', '.vite-temp')
+    await fs.mkdir(viteTempDir, { recursive: true })
+    await fs.chmod(viteTempDir, 0o555)
+    const configFile = path.join(tempDir, 'vite.config.ts')
+    await fs.writeFile(configFile, 'import { value } from "esm-only"\nexport default { value }\n')
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const loaded = await loadViteConfigFile(
+        { command: 'build', mode: 'production' },
+        configFile,
+        tempDir,
+      )
+
+      expect(loaded?.config).toMatchObject({ value: 'esm-value' })
+      expect(normalize(String(loaded?.path))).toBe(normalize(configFile))
+      expect(errorSpy).not.toHaveBeenCalled()
+    }
+    finally {
+      errorSpy.mockRestore()
       await fs.chmod(viteTempDir, 0o755)
     }
   })
