@@ -15,7 +15,7 @@
               "lint_command": "pnpm lint",
               "run_types": "${{ fromJSON(inputs.pr_context).isPr }}",
               "run_coverage": true,
-              "run_weapi_compat": true
+              "run_weapi_compat": "${{ !fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.weapiCompat == true }}"
             },
             {
               "os": "windows-latest",
@@ -335,7 +335,7 @@
       "secrets": "inherit"
     },
     "shared-compiler-hosts": {
-      "if": "${{ !cancelled() && ((!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
+      "if": "${{ !cancelled() && ((!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full') && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.sharedCompilerHosts) != 'false')) }}",
       "name": "Shared Compiler Hosts (${{ matrix.os }} / Node LTS-1)",
       "strategy": {
         "fail-fast": false,
@@ -364,7 +364,7 @@
       "secrets": "inherit"
     },
     "e2e-workspace-build-ubuntu": {
-      "if": "${{ !cancelled() && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full' || inputs.hmr-diagnostic == 'workspace-hmr') }}",
+      "if": "${{ !cancelled() && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full' || inputs.hmr-diagnostic == 'workspace-hmr') && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || inputs.hmr-diagnostic == 'workspace-hmr' || toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false' || toJSON(fromJSON(inputs.pr_context).scopes.workspaceHmr) != 'false' || toJSON(fromJSON(inputs.pr_context).scopes.webProjectBuilds) != 'false' || toJSON(fromJSON(inputs.pr_context).scopes.webBrowserSmoke) != 'false') }}",
       "name": "Shared Workspace Build (Ubuntu / Node LTS-1)",
       "uses": "./.github/workflows/reusable-node-command.yml",
       "with": {
@@ -381,7 +381,7 @@
       "secrets": "inherit"
     },
     "e2e-workspace-build-macos": {
-      "if": "${{ !cancelled() && (fromJSON(inputs.pr_context).isPr && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
+      "if": "${{ !cancelled() && (fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.webE2eBaseline) != 'false' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
       "name": "Shared Workspace Build (macOS / Node LTS-1)",
       "uses": "./.github/workflows/reusable-node-command.yml",
       "with": {
@@ -398,7 +398,7 @@
       "secrets": "inherit"
     },
     "miniapp-platform-build-gate": {
-      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && (fromJSON(inputs.pr_context).isPr && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
+      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && (fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
       "name": "Miniapp Platform Build Gate (Ubuntu / Node LTS-1)",
       "needs": "e2e-workspace-build-ubuntu",
       "uses": "./.github/workflows/reusable-node-command.yml",
@@ -452,7 +452,7 @@
       "secrets": "inherit"
     },
     "web-e2e-baseline-pr": {
-      "if": "${{ !cancelled() && needs.e2e-workspace-build-macos.result == 'success' && (fromJSON(inputs.pr_context).isPr && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
+      "if": "${{ !cancelled() && needs.e2e-workspace-build-macos.result == 'success' && (fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.webE2eBaseline) != 'false' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) }}",
       "name": "Web E2E Baseline (Node LTS-1)",
       "needs": "e2e-workspace-build-macos",
       "uses": "./.github/workflows/reusable-node-command.yml",
@@ -472,7 +472,7 @@
       "secrets": "inherit"
     },
     "web-project-builds": {
-      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && ((!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) }}",
+      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && ((!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.webProjectBuilds) != 'false') }}",
       "name": "Web Project Builds (Node LTS-1)",
       "needs": "e2e-workspace-build-ubuntu",
       "uses": "./.github/workflows/reusable-node-command.yml",
@@ -489,7 +489,7 @@
       "secrets": "inherit"
     },
     "web-browser-smoke": {
-      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && ((!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) }}",
+      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && ((!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full')) && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.webBrowserSmoke) != 'false') }}",
       "name": "Web Browser Smoke (Firefox / WebKit / Node LTS-1)",
       "needs": "e2e-workspace-build-ubuntu",
       "uses": "./.github/workflows/reusable-node-command.yml",
@@ -508,7 +508,7 @@
       "secrets": "inherit"
     },
     "workspace-hmr-pr": {
-      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && (fromJSON(inputs.pr_context).isPr && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full' || inputs.hmr-diagnostic == 'workspace-hmr') && !startsWith((fromJSON(inputs.pr_context).headRef), 'release/pnpm-version')) }}",
+      "if": "${{ !cancelled() && needs.e2e-workspace-build-ubuntu.result == 'success' && (fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.workspaceHmr) != 'false' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || inputs.hmr-diagnostic == 'workspace-hmr') && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full' || inputs.hmr-diagnostic == 'workspace-hmr') && !startsWith((fromJSON(inputs.pr_context).headRef), 'release/pnpm-version')) }}",
       "name": "Workspace HMR Changed Projects (Node LTS-1)",
       "needs": "e2e-workspace-build-ubuntu",
       "uses": "./.github/workflows/reusable-node-command.yml",
@@ -578,7 +578,7 @@
     },
     "miniapp-platform": {
       "name": "Miniapp (${{ matrix.os }} / Node ${{ matrix.node-version }})",
-      "if": "${{ !cancelled() && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full') }}",
+      "if": "${{ !cancelled() && (!inputs.hmr-diagnostic || inputs.hmr-diagnostic == 'full') && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false') }}",
       "strategy": {
         "fail-fast": false,
         "matrix": {
@@ -897,6 +897,9 @@
           "if": "inputs.resolve_node_support",
           "id": "node-support-plan",
           "shell": "bash",
+          "env": {
+            "NODE_SUPPORT_INCLUDE_PREVIOUS": "${{ inputs.include_previous_node_support }}"
+          },
           "run": "node scripts/nodeSupport/index.mjs plan .cache/node-support-tarballs/ci-provenance.json .tmp/consumer-plan/node-support.json"
         },
         {
@@ -1073,7 +1076,7 @@
       "needs": [
         "build"
       ],
-      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' }}",
+      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.templateCorpus == true) }}",
       "uses": "./.github/workflows/reusable-node-command.yml",
       "with": {
         "e2e_exclude_projects": "${{ inputs.e2e_exclude_projects }}",
@@ -1534,7 +1537,7 @@
       "secrets": "inherit"
     },
     "bun-cli": {
-      "if": "${{ !cancelled() && needs.build.result == 'success' }}",
+      "if": "${{ !cancelled() && needs.build.result == 'success' && !fromJSON(inputs.pr_context).isPr }}",
       "needs": [
         "build"
       ],
@@ -1574,14 +1577,15 @@
         "pr_context": "${{ inputs.pr_context }}",
         "pr_profile": "ci-vite-host-consumer",
         "runs_on": "${{ inputs.runs_on == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.runs_on }}",
-        "node_version": "lts-1",
+        "node_version": "${{ fromJSON(inputs.pr_context).isPr && 'lts' || 'lts-1' }}",
         "timeout_minutes": 30,
         "build_command": "pnpm exec turbo run build --filter=weapp-vite... --filter=@weapp-vite/react... --filter=rolldown-require... --filter=@mpcore/simulator...",
         "main_command": "node scripts/consumerArtifacts/manifest.mjs pack .cache/node-support-tarballs",
         "resolve_node_support": true,
+        "include_previous_node_support": "${{ !fromJSON(inputs.pr_context).isPr }}",
         "prepare_consumer_batches": "${{ inputs.runs_on == 'ubuntu-latest' }}",
         "plan_artifact_name": "${{ format('consumer-plans-{0}', inputs.runs_on) }}",
-        "build_artifact_name": "consumer-${{ inputs.runs_on }}-node-lts-1-build",
+        "build_artifact_name": "consumer-${{ inputs.runs_on }}-build",
         "artifact_name": "consumer-tarballs-${{ inputs.runs_on }}",
         "artifact_path": ".cache/node-support-tarballs",
         "timing_artifact_name": "timing-consumer-prepare-${{ inputs.runs_on }}"
@@ -1599,9 +1603,9 @@
         "pr_context": "${{ inputs.pr_context }}",
         "pr_profile": "ci-vite-host-consumer",
         "runs_on": "${{ inputs.runs_on == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.runs_on }}",
-        "node_version": "lts-1",
+        "node_version": "${{ fromJSON(inputs.pr_context).isPr && 'lts' || 'lts-1' }}",
         "timeout_minutes": 30,
-        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-node-lts-1-build",
+        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-build",
         "build_artifact_scope": "packages/weapp-vite,packages-runtime/wevu,mpcore/packages/simulator",
         "consume_aux_artifact": "consumer-tarballs-${{ inputs.runs_on }}",
         "aux_artifact_path": ".cache/node-support-tarballs",
@@ -1631,13 +1635,13 @@
         "pr_context": "${{ inputs.pr_context }}",
         "pr_profile": "ci-vite-host-consumer",
         "runs_on": "${{ inputs.runs_on == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.runs_on }}",
-        "node_version": "lts-1",
+        "node_version": "${{ fromJSON(inputs.pr_context).isPr && 'lts' || 'lts-1' }}",
         "timeout_minutes": 30,
         "build_command": "",
         "main_command": "pnpm exec cross-env WEAPP_VITE_DEPENDENCY_EVIDENCE=.cache/dependency-compatibility.json node packages/weapp-vite/scripts/verify-dependency-install.mjs ${{ matrix.manager }}",
         "artifact_name": "dependency-compatibility-${{ inputs.runs_on }}-${{ matrix.manager }}",
         "artifact_path": ".cache/dependency-compatibility.json",
-        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-node-lts-1-build",
+        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-build",
         "build_artifact_scope": "packages/weapp-vite,packages-runtime/wevu,mpcore/packages/simulator",
         "consume_aux_artifact": "consumer-tarballs-${{ inputs.runs_on }}",
         "aux_artifact_path": ".cache/node-support-tarballs",
@@ -1686,7 +1690,7 @@
       }
     },
     "node-support-v2-node-24": {
-      "if": "${{ !cancelled() && needs.prepare.result == 'success' }}",
+      "if": "${{ !cancelled() && needs.prepare.result == 'success' && !fromJSON(inputs.pr_context).isPr }}",
       "needs": [
         "prepare",
         "node-support-v2"
@@ -1744,7 +1748,7 @@
         "runs_on": "${{ inputs.runs_on == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.runs_on }}",
         "node_version": "${{ needs.prepare.outputs.node_version }}",
         "timeout_minutes": 75,
-        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-node-lts-1-build",
+        "consume_build_artifact": "consumer-${{ inputs.runs_on }}-build",
         "build_artifact_scope": "packages/weapp-vite,packages-runtime/wevu,mpcore/packages/simulator",
         "consume_aux_artifact": "consumer-tarballs-${{ inputs.runs_on }}",
         "aux_artifact_path": ".cache/node-support-tarballs",
@@ -1914,7 +1918,7 @@
       {
         "uses": "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
         "with": {
-          "name": "consumer-${{ inputs.runs_on }}-node-lts-1-build",
+          "name": "consumer-${{ inputs.runs_on }}-build",
           "path": "."
         }
       },

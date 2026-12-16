@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -80,6 +80,29 @@ describe('manual PR target resolution', () => {
     expect(resolvePrCheckPolicy(document).prProfiles.ci.fallback).toBe(true)
     document.profiles.smoke.fallback = true
     expect(() => resolvePrCheckPolicy(document)).toThrow('fallback profile')
+  })
+
+  it('expands job scopes with shared path groups and rejects malformed scope filters', () => {
+    const policy = resolvePrCheckPolicy({
+      alwaysPaths: [],
+      pathGroups: { shared: ['packages/**'] },
+      jobScopes: { web: ['$shared', 'e2e/**'] },
+      profiles: { ci: { paths: [] } },
+    })
+    expect(policy.jobScopes.web).toEqual(['packages/**', 'e2e/**'])
+    expect(() => resolvePrCheckPolicy({ alwaysPaths: [], pathGroups: {}, jobScopes: [], profiles: {} })).toThrow('任务范围')
+    expect(() => resolvePrCheckPolicy({ alwaysPaths: [], pathGroups: {}, jobScopes: { web: 'packages/**' }, profiles: {} })).toThrow('路径')
+  })
+
+  it('computes manual job scopes from frozen files, shared paths and truncation boundaries', async () => {
+    const jobScopes = { web: ['packages/hmr/**'], docs: ['docs/**'] }
+    const withFiles = files => vi.fn(async endpoint => endpoint.includes('/files?') ? files : respond(endpoint))
+    const scoped = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes, alwaysPaths: ['.github/workflows/ci-pr.yml'] }, withFiles([{ filename: 'packages/hmr/src/index.ts' }]))
+    expect(scoped.scopes).toEqual({ web: true, docs: false })
+    const shared = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes, alwaysPaths: ['.github/workflows/ci-pr.yml'] }, withFiles([{ filename: '.github/workflows/ci-pr.yml' }]))
+    expect(shared.scopes).toEqual({ web: true, docs: true })
+    const truncated = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes }, withFiles(Array.from({ length: 100 }, (_, index) => ({ filename: `docs/${index}.md` }))))
+    expect(truncated.scopes).toEqual({ web: true, docs: true })
   })
 
   it('uses the invocation commit for standalone or scheduled validation without querying PRs', async () => {
@@ -236,6 +259,105 @@ describe('manual PR target resolution', () => {
       '.github/workflows/validate-ci.yml',
       'packages/**',
     ])
+  })
+
+  it('keeps job scopes closed over workspace runtime packages and invoked build inputs', async () => {
+    const policy = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../../.github/pr-checks.json', import.meta.url), 'utf8')))
+    const root = path.resolve(import.meta.dirname, '../..')
+    // agent 工具链与独立脚手架/格式化器不参与 weapp-vite 构建产物闭包；其余 workspace 包必须触发依赖它们的任务范围。
+    const independent = new Set([
+      'packages/agent-cli',
+      'packages/agent-core',
+      'packages/agent-mini-program',
+      'packages/agent-providers',
+      'packages/create-weapp-vite',
+      'packages/oxfmt',
+      'packages/oxlint',
+    ])
+    const packages = []
+    for (const workspace of ['packages', 'packages-runtime', '@weapp-core', 'mpcore/packages']) {
+      for (const entry of await readdir(path.join(root, workspace), { withFileTypes: true })) {
+        if (!entry.isDirectory()) {
+          continue
+        }
+        const directory = `${workspace}/${entry.name}`
+        if (independent.has(directory)) {
+          continue
+        }
+        const manifest = await readFile(path.join(root, directory, 'package.json'), 'utf8').catch(() => undefined)
+        if (manifest) {
+          packages.push(directory)
+        }
+      }
+    }
+    expect(packages.length).toBeGreaterThan(30)
+    for (const directory of packages) {
+      expect(matchesFilters([`${directory}/src/index.ts`], policy.pathGroups['weapp-vite-deps']), directory).toBe(true)
+    }
+    const buildInputs = [
+      'package.json',
+      'turbo.json',
+      'scripts/run-scoped-turbo.ts',
+      'scripts/run-windows-build-ci.ts',
+      'scripts/build-core-windows-ci.mjs',
+      'scripts/print-dist-size-report.ts',
+      'scripts/create-build-artifact-manifest.mjs',
+      'scripts/verify-build-artifact-manifest.mjs',
+      'scripts/buildArtifact/index.mjs',
+      'scripts/playwrightCache.mjs',
+      'scripts/e2eNativeTools/build.ts',
+    ]
+    for (const input of buildInputs) {
+      expect(matchesFilters([input], policy.pathGroups['scope-build']), input).toBe(true)
+    }
+    const miniappInputs = [
+      'scripts/check-e2e-ide-shared-launch.ts',
+      'scripts/dependencyContracts/rolldown/run.mjs',
+      'scripts/editSequence/weappModeScenarios.ts',
+      'scripts/testFixtures/configExtends.ts',
+      'scripts/verificationE2E/fixtures.ts',
+      'packages/oxfmt/src/index.ts',
+    ]
+    for (const input of miniappInputs) {
+      expect(matchesFilters([input], policy.jobScopes.miniappPlatform), input).toBe(true)
+    }
+  })
+
+  it('keeps every job scope reachable from the PR profiles that run its jobs and referenced by workflows', async () => {
+    const policy = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../../.github/pr-checks.json', import.meta.url), 'utf8')))
+    const selected = (name, file) => matchesFilters([file], profilePaths(name, policy.profiles[name], policy.alwaysPaths))
+    const samples = {
+      webProjectBuilds: ['ci-e2e', 'e2e-apps/base/project.config.json'],
+      webBrowserSmoke: ['ci-e2e', 'apps/weapp-vite-web-demo/src/main.ts'],
+      webE2eBaseline: ['ci-e2e', 'e2e/web-runtime/runtime.test.ts'],
+      sharedCompilerHosts: ['ci-e2e', 'integrations/shared-hmr-tailwind/prepare.mjs'],
+      miniappPlatform: ['ci-e2e', 'apps/weapp-vite-web-demo/src/main.ts'],
+      workspaceHmr: ['ci-e2e', 'apps/weapp-vite-web-demo/src/main.ts'],
+      templateCorpus: ['ci', 'scripts/templateCorpus/index.ts'],
+      weapiCompat: ['ci', 'packages-runtime/weapi/src/index.ts'],
+    }
+    expect(Object.keys(samples).sort()).toEqual(Object.keys(policy.jobScopes).sort())
+    for (const [scope, [profile, file]] of Object.entries(samples)) {
+      expect(selected(profile, file), `${scope} via ${profile}: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes[scope]), `${scope}: ${file}`).toBe(true)
+    }
+    expect(selected('ci-e2e', 'turbo.json')).toBe(true)
+    const scopes = files => Object.fromEntries(Object.entries(policy.jobScopes).map(([name, filters]) => [name, matchesFilters(files, filters)]))
+    expect(scopes(['apps/weapp-vite-web-demo/src/main.ts'])).toMatchObject({
+      webBrowserSmoke: true,
+      miniappPlatform: true,
+      workspaceHmr: true,
+    })
+    const workflowRoot = path.resolve(import.meta.dirname, '../../.github/workflows')
+    const referenced = new Set()
+    for (const name of (await readdir(workflowRoot)).filter(file => /\.ya?ml$/u.test(file))) {
+      const source = await readFile(path.join(workflowRoot, name), 'utf8')
+      for (const [, scope] of source.matchAll(/\bscopes\.(\w+)/gu)) {
+        referenced.add(scope)
+      }
+    }
+    expect([...referenced].filter(scope => !Object.hasOwn(policy.jobScopes, scope))).toEqual([])
+    expect(Object.keys(policy.jobScopes).filter(scope => !referenced.has(scope))).toEqual([])
   })
 })
 

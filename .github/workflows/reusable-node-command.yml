@@ -35,6 +35,10 @@ on:
         required: false
         type: boolean
         default: false
+      include_previous_node_support:
+        required: false
+        type: boolean
+        default: true
       prepare_consumer_batches:
         required: false
         type: boolean
@@ -319,6 +323,8 @@ jobs:
         if: inputs.resolve_node_support
         id: node-support-plan
         shell: bash
+        env:
+          NODE_SUPPORT_INCLUDE_PREVIOUS: ${{ inputs.include_previous_node_support }}
         run: node scripts/nodeSupport/index.mjs plan .cache/node-support-tarballs/ci-provenance.json .tmp/consumer-plan/node-support.json
       - name: Freeze all consumer scenarios into four deterministic batches
         if: inputs.prepare_consumer_batches

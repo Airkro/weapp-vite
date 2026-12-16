@@ -35,6 +35,11 @@ export function resolvePrCheckPolicy(document) {
     })
   }
   const alwaysPaths = expand(document.alwaysPaths, 'alwaysPaths')
+  const rawScopes = document?.jobScopes ?? {}
+  if (!rawScopes || typeof rawScopes !== 'object' || Array.isArray(rawScopes)) {
+    throw new TypeError('无效的 .github/pr-checks.json 任务范围')
+  }
+  const jobScopes = Object.fromEntries(Object.entries(rawScopes).map(([name, paths]) => [name, expand(paths, `jobScopes.${name}`)]))
   const profiles = Object.fromEntries(Object.entries(document.profiles ?? {}).map(([name, profile]) => [
     name,
     profile && typeof profile === 'object' && !Array.isArray(profile)
@@ -50,7 +55,7 @@ export function resolvePrCheckPolicy(document) {
   if (fallbacks.length > 1) {
     throw new TypeError(`只能声明一个 .github/pr-checks.json fallback profile：${fallbacks.join(', ')}`)
   }
-  return { ...document, alwaysPaths, profiles, prProfiles }
+  return { ...document, alwaysPaths, jobScopes, profiles, prProfiles }
 }
 
 /** 后置层级只由策略声明决定：tier 2 及以上的 profile 等待全部前置检查。 */

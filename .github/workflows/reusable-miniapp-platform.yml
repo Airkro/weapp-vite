@@ -294,7 +294,7 @@ jobs:
       timing_artifact_name: timing-hmr-${{ inputs.runs_on }}-${{ inputs.node_version }}-${{ inputs.mode }}
     secrets: inherit
   bun-cli:
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && !fromJSON(inputs.pr_context).isPr }}
     needs:
       - build
     name: Bun CLI (${{ matrix.bun-version }})
