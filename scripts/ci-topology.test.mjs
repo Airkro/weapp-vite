@@ -54,7 +54,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     expect(build.strategy['max-parallel']).toBe(expression(`fromJSON(inputs.pr_context).isPr && fromJSON(inputs.pr_context).ciToolchain.parallel.macos || fromJSON(inputs.pr_context).ciToolchain.parallel.default`))
     expect(rows[0]).toMatchObject({ build_command: 'pnpm build:ci', lint_command: 'pnpm lint', run_coverage: true })
     expect(rows[0].run_types).toBe(expression('fromJSON(inputs.pr_context).isPr'))
-    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.weapiCompat == true'))
+    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != \'false\''))
     expect(rows[1]).toMatchObject({ build_command: 'pnpm build:ci:windows', run_types: false, run_weapi_compat: false })
     expect(rows[1].lint_command).toBe(expression(`!fromJSON(inputs.pr_context).isPr && 'pnpm lint:ci:windows' || ''`))
     expect(rows[1].run_coverage).toBe(expression('!fromJSON(inputs.pr_context).isPr'))
@@ -92,7 +92,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const job = read('reusable-quality-platform.yml').jobs['template-corpus']
     expect(job.needs).toEqual(['build'])
     expect(job.if).toContain('inputs.runs_on == \'ubuntu-latest\'')
-    expect(job.if).toContain('(!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.templateCorpus == true)')
+    expect(job.if).toContain('(!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != \'false\')')
     expect(job.if).not.toContain('inputs.node_version')
     expect(job.with.install_playwright).toBe(true)
     expect(job.with.build_artifact_scope).toBe('packages/wxml')
@@ -108,7 +108,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const quality = read('validate-ci.yml')
     expect(quality.jobs['weapi-compat']).toBeUndefined()
     const rows = quality.jobs.build.strategy.matrix.include
-    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.weapiCompat == true'))
+    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != \'false\''))
     expect(rows.filter(row => row.run_weapi_compat === false).map(row => row.os)).toEqual(['windows-latest', systems[2]])
     expect(quality.jobs.build.with.run_weapi_compat).toBe(expression('matrix.run_weapi_compat'))
     expect(quality.jobs['build-release-pr'].with.run_weapi_compat).toBe(true)
@@ -133,7 +133,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
   it('lets each OS consume its own build immediately and requires every planned miniapp shard', () => {
     const outer = read('validate-ci-e2e.yml')
     expect(outer.jobs['miniapp-platform'].strategy.matrix.include.map(row => [row.os, row['node-version']])).toEqual(systems.map(os => [os, 'lts-1']))
-    expect(outer.jobs['miniapp-platform'].if).toContain('(!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.miniappPlatform == true)')
+    expect(outer.jobs['miniapp-platform'].if).toContain('(!fromJSON(inputs.pr_context).isPr || (github.event_name == \'workflow_dispatch\' && !contains(fromJSON(\'["pull_request","native_refresh"]\'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != \'false\')')
     expect(outer.jobs['miniapp-platform'].with.mode).toBe(`\${{ fromJSON(inputs.pr_context).isPr && 'pr' || 'full' }}`)
     const child = read('reusable-miniapp-platform.yml')
     expect(child.jobs.plan.needs).toBeUndefined()
@@ -256,6 +256,13 @@ describe('independent CI preparation with unchanged validation scope', () => {
     expect(steps[verify].if).toBe('inputs.consumer_tarballs != \'\'')
     expect(steps[pack].run).toContain('scripts/consumerArtifacts/manifest.mjs pack')
     expect(steps[verify].run).toContain('scripts/consumerArtifacts/manifest.mjs verify')
+    const builderLine = expression(`fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous'`)
+    expect(steps[pack].env).toEqual({ CONSUMER_BUILDER_NODE_LINE: builderLine })
+    expect(steps[verify].env).toEqual({ CONSUMER_BUILDER_NODE_LINE: builderLine })
+    const supportAction = parse(readFileSync(new URL('../.github/actions/run-consumer-node-support-v2/action.yml', import.meta.url), 'utf8'))
+    expect(supportAction.runs.steps.find(step => step.name === 'Verify immutable candidate archives').env).toEqual({
+      CONSUMER_BUILDER_NODE_LINE: expression(`fromJSON(inputs.pr_context).isPr && 'latest' || 'previous'`),
+    })
     expect(steps[pack]['continue-on-error']).toBeUndefined()
     expect(steps[verify]['continue-on-error']).toBeUndefined()
   })

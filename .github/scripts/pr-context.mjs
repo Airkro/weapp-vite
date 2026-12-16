@@ -46,10 +46,14 @@ export function profilePaths(name, profile, alwaysPaths = []) {
     : []
 }
 
+function normalizedJobScopes(jobScopes) {
+  return jobScopes && typeof jobScopes === 'object' && !Array.isArray(jobScopes) ? jobScopes : {}
+}
+
 /** 任务范围命中只依赖已冻结的变更文件；公共路径或截断结果保持保守全选。 */
 export function resolveJobScopes(jobScopes, files, alwaysPaths = [], conservative = false) {
   const paths = files.flatMap(file => [file.filename, file.previous_filename].filter(Boolean))
-  return Object.fromEntries(Object.entries(jobScopes).map(([name, filters]) => [
+  return Object.fromEntries(Object.entries(normalizedJobScopes(jobScopes)).map(([name, filters]) => [
     name,
     conservative || matchesFilters(paths, [...alwaysPaths, ...filters]),
   ]))
@@ -109,7 +113,7 @@ export async function resolvePrContext({ repository, runId, runAttempt = 1, driv
       context.baseSha = sha(base.object?.sha)
     }
     const pathFilters = patterns(paths)
-    const scopeEntries = Object.entries(jobScopes && typeof jobScopes === 'object' && !Array.isArray(jobScopes) ? jobScopes : {})
+    const scopeEntries = Object.entries(normalizedJobScopes(jobScopes))
     if (context.shouldRun && (pathFilters.length || scopeEntries.length)) {
       const files = []
       for (let page = 1; ; page++) {
