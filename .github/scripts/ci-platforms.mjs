@@ -22,7 +22,7 @@ export function selectCiPlatforms(context, lane = 'all', runner = context.ciTool
       'lint_command': platform === 'ubuntu' ? 'pnpm lint' : isPr ? '' : platform === 'windows' ? 'pnpm lint:ci:windows' : 'pnpm lint',
       'run_types': platform === 'ubuntu' && isPr,
       'run_coverage': platform === 'ubuntu' || !isPr,
-      'run_weapi_compat': platform === 'ubuntu',
+      'run_weapi_compat': platform === 'ubuntu' && (!isPr || context.scopes?.weapiCompat !== false),
     }
   }).filter((_, index) => selected.includes(systems[index]))
   policy.matrices = {

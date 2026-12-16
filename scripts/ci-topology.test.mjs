@@ -83,6 +83,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const job = read('reusable-quality-platform.yml').jobs['template-corpus']
     expect(job.needs).toEqual(['build'])
     expect(job.if).toContain('inputs.runs_on == \'ubuntu-latest\'')
+    expect(job.if).toContain('(!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.templateCorpus == true)')
     expect(job.if).not.toContain('inputs.node_version')
     expect(job.with.install_playwright).toBe(true)
     expect(job.with.build_artifact_scope).toBe('packages/wxml')
@@ -121,6 +122,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
   it('lets each OS consume its own build immediately and requires every planned miniapp shard', () => {
     const outer = read('validate-ci-e2e.yml')
     expect(outer.jobs['miniapp-platform'].strategy.matrix.include).toBe(expression('fromJSON(inputs.pr_context).ciToolchain.matrices.miniapp'))
+    expect(outer.jobs['miniapp-platform'].if).toContain(`(!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false')`)
     expect(outer.jobs['miniapp-platform'].with.mode).toBe(`\${{ fromJSON(inputs.pr_context).isPr && 'pr' || 'full' }}`)
     const child = read('reusable-miniapp-platform.yml')
     expect(child.jobs['vm-admission'].uses).toBe('./.github/workflows/reusable-macos-admission.yml')
