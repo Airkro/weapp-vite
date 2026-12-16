@@ -304,6 +304,7 @@ jobs:
       - name: Run command
         shell: bash
         env:
+          CONSUMER_BUILDER_NODE_LINE: ${{ fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous' }}
           E2E_PLATFORM: ${{ inputs.e2e_platform }}
           CI_TIMED_COMMAND: ${{ inputs.main_command }}
         run: |

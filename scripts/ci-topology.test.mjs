@@ -259,6 +259,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const builderLine = expression(`fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous'`)
     expect(steps[pack].env).toEqual({ CONSUMER_BUILDER_NODE_LINE: builderLine })
     expect(steps[verify].env).toEqual({ CONSUMER_BUILDER_NODE_LINE: builderLine })
+    expect(steps.find(step => step.name === 'Run command').env.CONSUMER_BUILDER_NODE_LINE).toBe(builderLine)
     const supportAction = parse(readFileSync(new URL('../.github/actions/run-consumer-node-support-v2/action.yml', import.meta.url), 'utf8'))
     expect(supportAction.runs.steps.find(step => step.name === 'Verify immutable candidate archives').env).toEqual({
       CONSUMER_BUILDER_NODE_LINE: expression(`fromJSON(inputs.pr_context).isPr && 'latest' || 'previous'`),
