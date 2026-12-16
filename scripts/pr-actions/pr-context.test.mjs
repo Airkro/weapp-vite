@@ -6,7 +6,7 @@ import process from 'node:process'
 import { describe, expect, it, vi } from 'vitest'
 import { createGitHubGet } from '../../.github/scripts/github-api.mjs'
 import { resolvePrCheckPolicy } from '../../.github/scripts/pr-check-policy.mjs'
-import { matchesFilters, profilePaths, resolvePrContext, validatePrContext } from '../../.github/scripts/pr-context.mjs'
+import { matchesFilters, profilePaths, resolveJobScopes, resolvePrContext, validatePrContext } from '../../.github/scripts/pr-context.mjs'
 
 const driverSha = 'a'.repeat(40)
 const headSha = 'b'.repeat(40)
@@ -112,6 +112,11 @@ describe('manual PR target resolution', () => {
     expect(shared.scopes).toEqual({ web: true, docs: true })
     const truncated = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes }, withFiles(Array.from({ length: 100 }, (_, index) => ({ filename: `docs/${index}.md` }))))
     expect(truncated.scopes).toEqual({ web: true, docs: true })
+    for (const malformed of [null, [], 'invalid']) {
+      expect(resolveJobScopes(malformed, [{ filename: 'packages/hmr/src/index.ts' }])).toEqual({})
+      const ignored = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes: malformed }, withFiles([{ filename: 'packages/hmr/src/index.ts' }]))
+      expect(ignored.scopes).toEqual({})
+    }
   })
 
   it('uses the invocation commit for standalone or scheduled validation without querying PRs', async () => {
@@ -321,10 +326,16 @@ describe('manual PR target resolution', () => {
     }
     const miniappInputs = [
       'scripts/check-e2e-ide-shared-launch.ts',
+      'scripts/benchmark-templates-hmr.ts',
+      'scripts/chunk-modes-ide.mjs',
+      'scripts/chunk-modes-project.mjs',
       'scripts/dependencyContracts/rolldown/run.mjs',
       'scripts/editSequence/weappModeScenarios.ts',
+      'scripts/performanceGate/devShutdown.ts',
       'scripts/testFixtures/configExtends.ts',
       'scripts/verificationE2E/fixtures.ts',
+      'scripts/vitest.config.mjs',
+      'vitest.config.mts',
       'packages/oxfmt/src/index.ts',
     ]
     for (const input of miniappInputs) {
@@ -351,6 +362,36 @@ describe('manual PR target resolution', () => {
       expect(matchesFilters([file], policy.jobScopes[scope]), `${scope}: ${file}`).toBe(true)
     }
     expect(selected('ci-e2e', 'turbo.json')).toBe(true)
+    for (const file of ['e2e/fixtures/page-reach-bottom/index.html', 'e2e/fixtures/page-reach-bottom/templates/page.wxml']) {
+      expect(selected('ci-e2e', file), `ci-e2e: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes.webE2eBaseline), `webE2eBaseline: ${file}`).toBe(true)
+    }
+    for (const file of ['packages-private/sfc-playground/vite.config.ts', 'packages-private/sfc-playground/src/main.ts']) {
+      expect(selected('ci-e2e', file), `ci-e2e: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes.webE2eBaseline), `webE2eBaseline: ${file}`).toBe(true)
+    }
+    for (const file of [
+      'e2e/utils/requestClientsRealWebSocketProbe.ts',
+      'e2e/utils/requestClientsRealDevPlugin.ts',
+      'e2e/utils/requestClientsRealHostTraceRuntime.ts',
+      'e2e/component-library/generator/index.ts',
+      'scripts/e2eProjectScope.ts',
+      'scripts/web-project-matrix.ts',
+    ]) {
+      expect(selected('ci-e2e', file), `ci-e2e: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes.webProjectBuilds), `webProjectBuilds: ${file}`).toBe(true)
+    }
+    for (const file of ['scripts/e2eProjectScope.ts', 'scripts/web-project-matrix.ts']) {
+      expect(selected('ci-e2e', file), `ci-e2e: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes.webE2eBaseline), `webE2eBaseline: ${file}`).toBe(true)
+    }
+    for (const file of [
+      'test/fixture-projects/weapp-vite/subPackages-shared-styles/project.config.json',
+      'test/fixture-projects/wevu-test-utils-consumer/vitest.config.ts',
+    ]) {
+      expect(selected('ci-e2e', file), `ci-e2e: ${file}`).toBe(true)
+      expect(matchesFilters([file], policy.jobScopes.miniappPlatform), `miniappPlatform: ${file}`).toBe(true)
+    }
     const scopes = files => Object.fromEntries(Object.entries(policy.jobScopes).map(([name, filters]) => [name, matchesFilters(files, filters)]))
     expect(scopes(['apps/weapp-vite-web-demo/src/main.ts'])).toMatchObject({
       webBrowserSmoke: true,
