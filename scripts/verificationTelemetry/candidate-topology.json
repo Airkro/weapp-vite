@@ -15,7 +15,7 @@
               "lint_command": "pnpm lint",
               "run_types": "${{ fromJSON(inputs.pr_context).isPr }}",
               "run_coverage": true,
-              "run_weapi_compat": "${{ !fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.weapiCompat == true }}"
+              "run_weapi_compat": "${{ !fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != 'false' }}"
             },
             {
               "os": "windows-latest",
@@ -823,11 +823,17 @@
         {
           "name": "Pack local consumer archives with common immutable provenance",
           "if": "inputs.consumer_tarballs != '' && inputs.consume_aux_artifact == ''",
+          "env": {
+            "CONSUMER_BUILDER_NODE_LINE": "${{ fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous' }}"
+          },
           "run": "node scripts/consumerArtifacts/manifest.mjs pack \"${{ inputs.consumer_tarballs }}\""
         },
         {
           "name": "Verify immutable consumer archives",
           "if": "inputs.consumer_tarballs != ''",
+          "env": {
+            "CONSUMER_BUILDER_NODE_LINE": "${{ fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous' }}"
+          },
           "run": "node scripts/consumerArtifacts/manifest.mjs verify \"${{ inputs.consumer_tarballs }}\""
         },
         {
@@ -879,6 +885,7 @@
           "name": "Run command",
           "shell": "bash",
           "env": {
+            "CONSUMER_BUILDER_NODE_LINE": "${{ fromJSON(inputs.pr_context || '{}').isPr && 'latest' || 'previous' }}",
             "E2E_PLATFORM": "${{ inputs.e2e_platform }}",
             "CI_TIMED_COMMAND": "${{ inputs.main_command }}"
           },
@@ -1076,7 +1083,7 @@
       "needs": [
         "build"
       ],
-      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || fromJSON(inputs.pr_context).scopes.templateCorpus == true) }}",
+      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false') }}",
       "uses": "./.github/workflows/reusable-node-command.yml",
       "with": {
         "e2e_exclude_projects": "${{ inputs.e2e_exclude_projects }}",
@@ -1940,6 +1947,9 @@
       {
         "name": "Verify immutable candidate archives",
         "shell": "bash",
+        "env": {
+          "CONSUMER_BUILDER_NODE_LINE": "${{ fromJSON(inputs.pr_context).isPr && 'latest' || 'previous' }}"
+        },
         "run": "node scripts/consumerArtifacts/manifest.mjs verify .cache/node-support-tarballs"
       },
       {
