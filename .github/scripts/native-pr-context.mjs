@@ -10,7 +10,7 @@ import { isNativePrContext, resolveNativeRefreshContext } from './native-pr-refr
 import { readNativeSnapshotFiles, resolveNativeSnapshotContext } from './native-pr-snapshot.mjs'
 import { readNativePrWorkload, selectNativePrWorkload } from './native-pr-workload.mjs'
 import { deferredProfiles, resolvePrCheckPolicy } from './pr-check-policy.mjs'
-import { matchesFilters, profilePaths } from './pr-context.mjs'
+import { matchesFilters, profilePaths, resolveJobScopes } from './pr-context.mjs'
 import { samePullIdentity } from './pr-target-identity.mjs'
 
 /** 原生 PR 运行绑定触发事件中的提交，审批等待不能把旧运行改测新提交。 */
@@ -24,7 +24,7 @@ export function validateNativePrContext(context, run, repository, defaultBranch)
 }
 
 /** 路径和分支过滤只在统一入口计算一次，所有子流程共享同一轮冻结身份。 */
-export async function resolveNativePrContext({ repository, runId, runAttempt = 1, driverSha, event, profiles, alwaysPaths = [], eventName = 'pull_request', refName }, get) {
+export async function resolveNativePrContext({ repository, runId, runAttempt = 1, driverSha, event, profiles, alwaysPaths = [], jobScopes = {}, eventName = 'pull_request', refName }, get) {
   let context
   let identities
   if (eventName === 'workflow_dispatch') {
@@ -41,7 +41,8 @@ export async function resolveNativePrContext({ repository, runId, runAttempt = 1
   const { files, truncated } = await readNativeSnapshotFiles(context, get)
   const paths = files.flatMap(file => [file.filename, file.previous_filename].filter(Boolean))
   // 根政策文档与 skill 专属改动共用轻量任务；截断或基准 PR 保留完整选择。
-  const documentationPaths = truncated || workload.value.pullRequests.includes(context.prNumber) ? null : lightweightChanges(files)
+  const approvedWorkload = workload.value.pullRequests.includes(context.prNumber)
+  const documentationPaths = truncated || approvedWorkload ? null : lightweightChanges(files)
   const documentationOnly = documentationPaths !== null
   const pathSelections = Object.fromEntries(Object.entries(profiles).map(([name, profile]) => [name, matchesFilters([context.baseRef], profile.baseBranches ?? [])
     && !documentationOnly && (truncated || matchesFilters(paths, profilePaths(name, profile, alwaysPaths)))]))
@@ -57,6 +58,8 @@ export async function resolveNativePrContext({ repository, runId, runAttempt = 1
   if (fallbackProfile && selection.selectionSources[fallbackProfile] === 'path') {
     selection.selectionSources[fallbackProfile] = 'fallback'
   }
+  // 截断、回退到保守 profile 或基准 PR 时无法判定具体受影响的子任务，全部按命中处理。
+  const scopes = resolveJobScopes(jobScopes, files, alwaysPaths, truncated || Boolean(fallbackProfile) || approvedWorkload)
   const current = await get(`/pulls/${context.prNumber}`)
   if (!samePullIdentity(current, context, identities)) {
     throw new Error('PR changed while selecting checks; approve the new run')
@@ -67,7 +70,7 @@ export async function resolveNativePrContext({ repository, runId, runAttempt = 1
     assert(base.object?.sha === context.baseSha && mergeRef.ref === `refs/pull/${context.prNumber}/merge`
       && mergeRef.object?.sha === context.checkoutSha, 'PR changed while selecting checks; approve the new run')
   }
-  return { ...context, ...selection, deferredJobs: deferredProfiles(profiles), documentationOnly, documentationPaths: documentationPaths ?? [], documentationChecks: documentationOnly ? requiredLightweightContracts(paths) : [] }
+  return { ...context, ...selection, scopes, deferredJobs: deferredProfiles(profiles), documentationOnly, documentationPaths: documentationPaths ?? [], documentationChecks: documentationOnly ? requiredLightweightContracts(paths) : [] }
 }
 
 /** 子流程只投影固定上下文，不重新请求 PR，也不重复发布 artifact 或提交状态。 */
@@ -97,14 +100,14 @@ async function outputs(context) {
 }
 
 async function main() {
-  const { alwaysPaths, prProfiles: profiles } = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../pr-checks.json', import.meta.url), 'utf8')))
+  const { alwaysPaths, jobScopes, prProfiles: profiles } = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../pr-checks.json', import.meta.url), 'utf8')))
   if (!['pull_request', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME)) {
     throw new Error('Native PR planning requires pull_request or protected refresh')
   }
   const repository = process.env.GITHUB_REPOSITORY
   const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'))
   const get = createGitHubGet({ repository, token: process.env.GITHUB_TOKEN, apiUrl: process.env.GITHUB_API_URL })
-  const resolved = await resolveNativePrContext({ repository, runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, driverSha: process.env.GITHUB_SHA, event, profiles, alwaysPaths, eventName: process.env.GITHUB_EVENT_NAME, refName: process.env.GITHUB_REF }, get)
+  const resolved = await resolveNativePrContext({ repository, runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, driverSha: process.env.GITHUB_SHA, event, profiles, alwaysPaths, jobScopes, eventName: process.env.GITHUB_EVENT_NAME, refName: process.env.GITHUB_REF }, get)
   // 工具链路随冻结上下文下发，验证任务不再单独接收参数。
   const context = { ...resolved, ciToolchain: exportCiToolchain(readCiToolchain()) }
   await mkdir('.tmp/pr-context', { recursive: true })

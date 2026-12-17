@@ -14,17 +14,6 @@ interface WorkflowJob {
   with?: Record<string, unknown>
 }
 
-interface DiagnosticScenario {
-  name: string
-  event: string
-  contextEvent?: string
-  isPr: boolean
-  diagnostic?: string
-  cancelled?: boolean
-  buildResult?: string
-  expected: string[]
-}
-
 async function workflow() {
   return readWorkflowFixture('ci-e2e.yml') as {
     on: { workflow_dispatch: { inputs: Record<string, { default: string, options: string[] }> } }
@@ -35,6 +24,47 @@ async function workflow() {
 
 function diagnosticCondition(diagnostic: string) {
   return frozenJobCondition(`github.event_name == 'workflow_dispatch' && inputs.hmr-diagnostic == '${diagnostic}'`, 'ci-e2e')
+}
+
+interface DiagnosticScenario {
+  name: string
+  event: string
+  contextEvent?: string
+  isPr: boolean
+  diagnostic?: string
+  cancelled?: boolean
+  buildResult?: string
+  changedFiles?: string[]
+  expected: string[]
+}
+
+interface JobConditionOptions {
+  context: { isPr: boolean, event?: string, scopes?: Record<string, boolean> }
+  eventName?: string
+  diagnostic?: string
+  cancelled?: boolean
+  buildResult?: string
+}
+
+function evaluateJobCondition(job: WorkflowJob, { context, eventName = 'workflow_dispatch', diagnostic = 'full', cancelled = false, buildResult = 'success' }: JobConditionOptions) {
+  const expression = job.if!.replace(/^\$\{\{\s*|\s*\}\}$/gu, '')
+    .replaceAll('inputs.hmr-diagnostic', 'inputs["hmr-diagnostic"]')
+    .replaceAll('needs.e2e-workspace-build-ubuntu', 'needs["e2e-workspace-build-ubuntu"]')
+    .replaceAll('needs.e2e-workspace-build-macos', 'needs["e2e-workspace-build-macos"]')
+  return Boolean(new Script(expression).runInNewContext({
+    github: { event_name: eventName },
+    inputs: { 'pr_context': JSON.stringify(context), 'hmr-diagnostic': diagnostic },
+    needs: {
+      'build': { result: buildResult },
+      'e2e-workspace-build-ubuntu': { result: buildResult },
+      'e2e-workspace-build-macos': { result: buildResult },
+    },
+    cancelled: () => cancelled,
+    contains: (values: unknown, value: unknown) => Array.isArray(values) && values.includes(value),
+    startsWith: (value: unknown, prefix: string) => typeof value === 'string' && value.startsWith(prefix),
+    fromJSON: JSON.parse,
+    toJSON: JSON.stringify,
+  }, { timeout: 1000 }))
 }
 
 describe('bounded HMR workflow diagnosis', () => {
@@ -250,18 +280,55 @@ describe('bounded HMR workflow diagnosis', () => {
     expect(job.with?.artifact_path).toBe('docs/reports/dom-acceptance/**')
   })
 
+  // 旧版默认分支脚本生成的上下文缺失 scopes；条件必须用 toJSON 字符串比较区分 null 与显式 false，避免宽松相等把缺失当作 false。
+  it('gates web, shared compiler and miniapp lanes by PR change scope while treating missing scopes conservatively', async () => {
+    const { jobs } = await workflow()
+    const scoped = {
+      'shared-compiler-hosts': 'sharedCompilerHosts',
+      'web-project-builds': 'webProjectBuilds',
+      'web-browser-smoke': 'webBrowserSmoke',
+      'e2e-workspace-build-macos': 'webE2eBaseline',
+      'web-e2e-baseline-pr': 'webE2eBaseline',
+      'miniapp-platform': 'miniappPlatform',
+      'workspace-hmr-pr': 'workspaceHmr',
+    }
+    for (const [name, scope] of Object.entries(scoped)) {
+      const condition = String(jobs[name]?.if)
+      expect(condition, name).toContain(`toJSON(fromJSON(inputs.pr_context).scopes.${scope}) != 'false'`)
+      expect(condition, name).toContain('fromJSON(inputs.pr_context).isPr')
+    }
+    const shared = String(jobs['shared-compiler-hosts']?.if)
+    const manualFull = '(github.event_name == \'workflow_dispatch\' && !contains(fromJSON(\'["pull_request","native_refresh"]\'), fromJSON(inputs.pr_context).event))'
+    expect(shared).toContain(`(!fromJSON(inputs.pr_context).isPr || ${manualFull} || toJSON(fromJSON(inputs.pr_context).scopes.sharedCompilerHosts) != 'false')`)
+    expect(String(jobs['web-project-builds']?.if)).toContain(`(!fromJSON(inputs.pr_context).isPr || ${manualFull} || toJSON(fromJSON(inputs.pr_context).scopes.webProjectBuilds) != 'false')`)
+    expect(String(jobs['web-browser-smoke']?.if)).toContain(`(!fromJSON(inputs.pr_context).isPr || ${manualFull} || toJSON(fromJSON(inputs.pr_context).scopes.webBrowserSmoke) != 'false')`)
+    expect(String(jobs['miniapp-platform']?.if)).toContain(`(!fromJSON(inputs.pr_context).isPr || ${manualFull} || toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false')`)
+    expect(String(jobs['miniapp-platform-build-gate']?.if)).toContain(`fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.miniappPlatform) != 'false' || ${manualFull})`)
+    expect(String(jobs['workspace-hmr-pr']?.if)).toContain(`(toJSON(fromJSON(inputs.pr_context).scopes.workspaceHmr) != 'false' || ${manualFull} || inputs.hmr-diagnostic == 'workspace-hmr')`)
+    expect(String(jobs['e2e-workspace-build-macos']?.if)).toContain(`fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.webE2eBaseline) != 'false' || ${manualFull})`)
+    expect(String(jobs['web-e2e-baseline-pr']?.if)).toContain(`fromJSON(inputs.pr_context).isPr && (toJSON(fromJSON(inputs.pr_context).scopes.webE2eBaseline) != 'false' || ${manualFull})`)
+    const workspaceBuild = String(jobs['e2e-workspace-build-ubuntu']?.if)
+    for (const scope of ['miniappPlatform', 'workspaceHmr', 'webProjectBuilds', 'webBrowserSmoke']) {
+      expect(workspaceBuild, scope).toContain(`toJSON(fromJSON(inputs.pr_context).scopes.${scope}) != 'false'`)
+    }
+    expect(workspaceBuild).toContain(`(!fromJSON(inputs.pr_context).isPr || ${manualFull} || inputs.hmr-diagnostic == 'workspace-hmr'`)
+    expect(String(jobs['workspace-hmr-nightly']?.if)).not.toContain('fromJSON(inputs.pr_context).scopes')
+    expect(String(jobs['miniapp-platform-build-gate']?.if)).toContain('needs.e2e-workspace-build-ubuntu.result == \'success\'')
+  })
+
   it.each<DiagnosticScenario>([
-    { name: 'native PR', event: 'pull_request', contextEvent: 'pull_request', isPr: true, expected: [] },
-    { name: 'native PR refresh', event: 'workflow_dispatch', contextEvent: 'native_refresh', isPr: true, expected: [] },
+    { name: 'native PR skips out-of-scope lanes', event: 'pull_request', contextEvent: 'pull_request', isPr: true, expected: [] },
+    { name: 'native PR runs scoped lanes', event: 'pull_request', contextEvent: 'pull_request', isPr: true, changedFiles: ['apps/demo.ts'], expected: ['web-project-builds'] },
+    { name: 'native PR refresh skips out-of-scope lanes', event: 'workflow_dispatch', contextEvent: 'native_refresh', isPr: true, expected: [] },
     { name: 'nightly full', event: 'schedule', isPr: false, expected: ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'] },
     { name: 'standalone manual full', event: 'workflow_dispatch', isPr: false, expected: ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'] },
-    { name: 'selected PR manual full', event: 'workflow_dispatch', isPr: true, expected: ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'] },
+    { name: 'selected PR manual full despite false scopes', event: 'workflow_dispatch', isPr: true, expected: ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'] },
     { name: 'selected PR legacy full', event: 'workflow_dispatch', isPr: true, diagnostic: '', expected: ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'] },
     { name: 'selected PR focused diagnosis', event: 'workflow_dispatch', isPr: true, diagnostic: 'lifecycle', expected: [] },
     { name: 'standalone focused diagnosis', event: 'workflow_dispatch', isPr: false, diagnostic: 'lifecycle', expected: [] },
     ...['schedule', 'workflow_dispatch'].map(event => ({ name: `cancelled ${event}`, event, isPr: event === 'workflow_dispatch', cancelled: true, expected: [] })),
     ...['failure', 'cancelled', 'skipped'].flatMap(buildResult => ['schedule', 'workflow_dispatch'].map(event => ({ name: `${event} with ${buildResult} build`, event, isPr: event === 'workflow_dispatch', buildResult, expected: ['shared-compiler-hosts'] }))),
-  ])('selects shared compiler and web checks for $name', async ({ event, contextEvent, isPr, diagnostic = 'full', cancelled = false, buildResult = 'success', expected }) => {
+  ])('selects shared compiler and web checks for $name', async ({ event, contextEvent, isPr, diagnostic = 'full', cancelled = false, buildResult = 'success', changedFiles = ['docs/manual-pr-actions.md'], expected }) => {
     const { jobs } = await workflow()
     const driverSha = 'a'.repeat(40)
     const headSha = 'b'.repeat(40)
@@ -275,7 +342,21 @@ describe('bounded HMR workflow diagnosis', () => {
       head: { sha: headSha, ref: 'fix/diagnostics', repo: { full_name: repository } },
       base: { sha: baseSha, ref: 'main', repo: { full_name: repository } },
     }
-    const context = await resolvePrContext({ repository, runId: '123', driverSha, refName: 'main', prNumber: isPr ? '42' : '' }, async (endpoint: string) => {
+    const context = await resolvePrContext({
+      repository,
+      runId: '123',
+      driverSha,
+      refName: 'main',
+      prNumber: isPr ? '42' : '',
+      jobScopes: {
+        sharedCompilerHosts: ['packages/weapp-vite/**'],
+        webProjectBuilds: ['apps/**'],
+        webBrowserSmoke: ['packages-runtime/**'],
+      },
+    }, async (endpoint: string) => {
+      if (endpoint.startsWith('/pulls/42/files')) {
+        return changedFiles.map(filename => ({ filename }))
+      }
       if (endpoint.startsWith('/git/ref/')) {
         return { object: { sha: baseSha } }
       }
@@ -289,25 +370,39 @@ describe('bounded HMR workflow diagnosis', () => {
     }
     expect(context.isPr).toBe(isPr)
     expect(context.checkoutSha).toBe(isPr ? mergeSha : driverSha)
-    const selected = ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke'].filter((name) => {
-      const job = jobs[name]!
-      // 这些条件只使用与 JS 同义的布尔运算，方括号仅还原 Actions 中带连字符的属性访问。
-      const expression = job.if!.replace(/^\$\{\{\s*|\s*\}\}$/gu, '')
-        .replaceAll('inputs.hmr-diagnostic', 'inputs["hmr-diagnostic"]')
-        .replaceAll('needs.e2e-workspace-build-ubuntu', 'needs["e2e-workspace-build-ubuntu"]')
-      return new Script(expression).runInNewContext({
-        github: { event_name: event },
-        inputs: { 'pr_context': JSON.stringify(context), 'hmr-diagnostic': diagnostic },
-        needs: { 'e2e-workspace-build-ubuntu': { result: buildResult } },
-        fromJSON: JSON.parse,
-        contains: (values: unknown[], value: unknown) => values.includes(value),
-        cancelled: () => cancelled,
-      }, { timeout: 1000 })
-    })
+    const selected = ['shared-compiler-hosts', 'web-project-builds', 'web-browser-smoke']
+      .filter(name => evaluateJobCondition(jobs[name]!, { context, eventName: event, diagnostic, cancelled, buildResult }))
     expect(selected).toEqual(expected)
     expect(jobs['shared-compiler-hosts']?.needs).toBeUndefined()
     expect(jobs['web-project-builds']?.needs).toBe('e2e-workspace-build-ubuntu')
     expect(jobs['web-browser-smoke']?.needs).toBe('e2e-workspace-build-ubuntu')
+  })
+
+  it('runs Bun CLI for manual PR full diagnostics without enabling native PR refreshes', () => {
+    const child = readWorkflowFixture('reusable-miniapp-platform.yml') as { jobs: Record<string, WorkflowJob> }
+    const job = child.jobs['bun-cli']!
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true } })).toBe(true)
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, event: 'native_refresh' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, event: 'pull_request' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'pull_request', context: { isPr: true, event: 'pull_request' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'schedule', context: { isPr: false } })).toBe(true)
+  })
+
+  it('runs the workspace build dependency for manual full diagnostics but keeps scoped gating on native PRs', async () => {
+    const { jobs } = await workflow()
+    const build = jobs['e2e-workspace-build-ubuntu']!
+    const noScopes = { sharedCompilerHosts: false, webProjectBuilds: false, webBrowserSmoke: false, miniappPlatform: false, workspaceHmr: false, webE2eBaseline: false }
+    expect(evaluateJobCondition(build, { context: { isPr: true, scopes: noScopes } })).toBe(true)
+    expect(evaluateJobCondition(build, { eventName: 'pull_request', context: { isPr: true, event: 'pull_request', scopes: noScopes } })).toBe(false)
+    expect(evaluateJobCondition(build, { context: { isPr: true, event: 'native_refresh', scopes: noScopes } })).toBe(false)
+    expect(evaluateJobCondition(build, { eventName: 'pull_request', context: { isPr: true, event: 'pull_request', scopes: { ...noScopes, webProjectBuilds: true } } })).toBe(true)
+    for (const name of ['e2e-workspace-build-macos', 'miniapp-platform-build-gate', 'miniapp-platform', 'web-e2e-baseline-pr', 'workspace-hmr-pr']) {
+      const job = jobs[name]!
+      expect(evaluateJobCondition(job, { eventName: 'pull_request', context: { isPr: true, event: 'pull_request', scopes: noScopes } }), name).toBe(false)
+      expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, scopes: noScopes } }), name).toBe(true)
+      expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, event: 'native_refresh', scopes: noScopes } }), name).toBe(false)
+      expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', diagnostic: 'lifecycle', context: { isPr: true, scopes: noScopes } }), name).toBe(false)
+    }
   })
 
   it('keeps every full OS/shard combination and excludes unrelated manual work', async () => {
