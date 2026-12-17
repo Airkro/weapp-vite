@@ -2,7 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
-import { consumerBuilderNodeMajor, consumerEntryPackages, createConsumerArtifact, resolveConsumerBuilderNodeMajor, verifyConsumerArtifact } from './manifest.mjs'
+import { readCiToolchain, supportedNodeMajors } from '../../.github/scripts/ci-toolchain.mjs'
+import { consumerEntryPackages, createConsumerArtifact, resolveConsumerBuilderNodeMajor, verifyConsumerArtifact } from './manifest.mjs'
 
 const packConsumerTarballs = vi.hoisted(() => vi.fn())
 const environment = vi.hoisted(() => ({ nodeVersion: '24.22.1' }))
@@ -29,7 +30,7 @@ afterEach(() => {
 it('binds every candidate archive to the builder identity and detects tampering', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'consumer-artifact-'))
   try {
-    const identity = { commit: 'a'.repeat(40), os: process.platform, arch: process.arch, builderNodeMajor: consumerBuilderNodeMajor, packageManager: 'pnpm', lockfileHash: 'digest' }
+    const identity = { commit: 'a'.repeat(40), os: process.platform, arch: process.arch, builderNodeMajor: resolveConsumerBuilderNodeMajor('previous'), packageManager: 'pnpm', lockfileHash: 'digest' }
     const expectedPackages = { 'weapp-vite': '1', 'wevu': '1', '@weapp-vite/react': '1' }
     await writeFile(path.join(directory, 'consumer-tarballs.json'), JSON.stringify({ schemaVersion: 1, packages: { 'weapp-vite': { file: 'vite.tgz', version: '1' }, 'wevu': { file: 'wevu.tgz', version: '1' }, '@weapp-vite/react': { file: 'react.tgz', version: '1' } } }))
     await writeFile(path.join(directory, 'vite.tgz'), 'candidate')
@@ -72,8 +73,9 @@ it.each([['previous', '24.22.1'], ['latest', '26.13.1']])('packs every declared 
 })
 
 it('maps configured builder support lines from the frozen policy', () => {
-  expect(resolveConsumerBuilderNodeMajor('previous')).toBe(consumerBuilderNodeMajor)
-  expect(resolveConsumerBuilderNodeMajor('latest')).not.toBe(consumerBuilderNodeMajor)
+  const supportedMajors = supportedNodeMajors(readCiToolchain())
+  expect(resolveConsumerBuilderNodeMajor('previous')).toBe(String(supportedMajors.at(-2)))
+  expect(resolveConsumerBuilderNodeMajor('latest')).toBe(String(supportedMajors.at(-1)))
   expect(() => resolveConsumerBuilderNodeMajor('default')).toThrow('Unsupported consumer builder Node line')
 })
 

@@ -55,6 +55,7 @@ function evaluateJobCondition(job: WorkflowJob, { context, eventName = 'workflow
     github: { event_name: eventName },
     inputs: { 'pr_context': JSON.stringify(context), 'hmr-diagnostic': diagnostic },
     needs: {
+      'build': { result: buildResult },
       'e2e-workspace-build-ubuntu': { result: buildResult },
       'e2e-workspace-build-macos': { result: buildResult },
     },
@@ -375,6 +376,16 @@ describe('bounded HMR workflow diagnosis', () => {
     expect(jobs['shared-compiler-hosts']?.needs).toBeUndefined()
     expect(jobs['web-project-builds']?.needs).toBe('e2e-workspace-build-ubuntu')
     expect(jobs['web-browser-smoke']?.needs).toBe('e2e-workspace-build-ubuntu')
+  })
+
+  it('runs Bun CLI for manual PR full diagnostics without enabling native PR refreshes', () => {
+    const child = readWorkflowFixture('reusable-miniapp-platform.yml') as { jobs: Record<string, WorkflowJob> }
+    const job = child.jobs['bun-cli']!
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true } })).toBe(true)
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, event: 'native_refresh' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'workflow_dispatch', context: { isPr: true, event: 'pull_request' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'pull_request', context: { isPr: true, event: 'pull_request' } })).toBe(false)
+    expect(evaluateJobCondition(job, { eventName: 'schedule', context: { isPr: false } })).toBe(true)
   })
 
   it('runs the workspace build dependency for manual full diagnostics but keeps scoped gating on native PRs', async () => {

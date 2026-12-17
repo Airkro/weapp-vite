@@ -146,7 +146,7 @@ jobs:
     name: Frozen template corpus, fuzz and source coverage
     needs:
       - build
-    if: ${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false') }}
     uses: ./.github/workflows/reusable-node-command.yml
     with:
       e2e_exclude_projects: ${{ inputs.e2e_exclude_projects }}

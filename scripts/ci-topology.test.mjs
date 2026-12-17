@@ -54,7 +54,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     expect(build.strategy['max-parallel']).toBe(expression(`fromJSON(inputs.pr_context).isPr && fromJSON(inputs.pr_context).ciToolchain.parallel.macos || fromJSON(inputs.pr_context).ciToolchain.parallel.default`))
     expect(rows[0]).toMatchObject({ build_command: 'pnpm build:ci', lint_command: 'pnpm lint', run_coverage: true })
     expect(rows[0].run_types).toBe(expression('fromJSON(inputs.pr_context).isPr'))
-    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != \'false\''))
+    expect(rows[0].run_weapi_compat).toBe(expression(`!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != 'false'`))
     expect(rows[1]).toMatchObject({ build_command: 'pnpm build:ci:windows', run_types: false, run_weapi_compat: false })
     expect(rows[1].lint_command).toBe(expression(`!fromJSON(inputs.pr_context).isPr && 'pnpm lint:ci:windows' || ''`))
     expect(rows[1].run_coverage).toBe(expression('!fromJSON(inputs.pr_context).isPr'))
@@ -92,7 +92,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const job = read('reusable-quality-platform.yml').jobs['template-corpus']
     expect(job.needs).toEqual(['build'])
     expect(job.if).toContain('inputs.runs_on == \'ubuntu-latest\'')
-    expect(job.if).toContain('(!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != \'false\')')
+    expect(job.if).toContain(`(!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false')`)
     expect(job.if).not.toContain('inputs.node_version')
     expect(job.with.install_playwright).toBe(true)
     expect(job.with.build_artifact_scope).toBe('packages/wxml')
@@ -108,7 +108,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const quality = read('validate-ci.yml')
     expect(quality.jobs['weapi-compat']).toBeUndefined()
     const rows = quality.jobs.build.strategy.matrix.include
-    expect(rows[0].run_weapi_compat).toBe(expression('!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != \'false\''))
+    expect(rows[0].run_weapi_compat).toBe(expression(`!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != 'false'`))
     expect(rows.filter(row => row.run_weapi_compat === false).map(row => row.os)).toEqual(['windows-latest', systems[2]])
     expect(quality.jobs.build.with.run_weapi_compat).toBe(expression('matrix.run_weapi_compat'))
     expect(quality.jobs['build-release-pr'].with.run_weapi_compat).toBe(true)

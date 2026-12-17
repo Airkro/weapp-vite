@@ -15,7 +15,7 @@
               "lint_command": "pnpm lint",
               "run_types": "${{ fromJSON(inputs.pr_context).isPr }}",
               "run_coverage": true,
-              "run_weapi_compat": "${{ !fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != 'false' }}"
+              "run_weapi_compat": "${{ !fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.weapiCompat) != 'false' }}"
             },
             {
               "os": "windows-latest",
@@ -1083,7 +1083,7 @@
       "needs": [
         "build"
       ],
-      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false') }}",
+      "if": "${{ !cancelled() && needs.build.result == 'success' && inputs.runs_on == 'ubuntu-latest' && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false') }}",
       "uses": "./.github/workflows/reusable-node-command.yml",
       "with": {
         "e2e_exclude_projects": "${{ inputs.e2e_exclude_projects }}",
@@ -1544,7 +1544,7 @@
       "secrets": "inherit"
     },
     "bun-cli": {
-      "if": "${{ !cancelled() && needs.build.result == 'success' && !fromJSON(inputs.pr_context).isPr }}",
+      "if": "${{ !cancelled() && needs.build.result == 'success' && (!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('[\"pull_request\",\"native_refresh\"]'), fromJSON(inputs.pr_context).event))) }}",
       "needs": [
         "build"
       ],
