@@ -87,7 +87,7 @@ async function ensureSymlink(target: string, file: string, type?: string) {
   await ensureDir(path.dirname(file))
   try {
     const existing = await nodeFs.readlink(file)
-    if (path.resolve(existing) === path.resolve(target)) {
+    if (path.resolve(path.dirname(file), existing) === path.resolve(path.dirname(file), target)) {
       return
     }
     await remove(file)

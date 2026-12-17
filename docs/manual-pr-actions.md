@@ -108,7 +108,7 @@ gh workflow run ci-policy.yml --ref main -f pr-number=123
 gh workflow run ci-e2e.yml --ref main -f pr-number=123
 ```
 
-`ci-e2e.yml` 的独立手动完整诊断（`hmr-diagnostic=full`，默认值）包含完整矩阵中的共享编译器宿主、web 项目构建、Firefox/WebKit 冒烟、Web E2E 基线、miniapp 平台和 workspace HMR，填写 `pr-number` 后仍验证该 PR 的冻结合并候选。常规 PR CI 及其原生刷新仅在命中对应改动范围时运行这些检查，定时完整验证和独立手动完整诊断继续运行完整矩阵。其他定向诊断保持原有范围。
+`ci-e2e.yml` 的独立手动完整诊断（`hmr-diagnostic=full`，默认值）包含完整矩阵中的共享编译器宿主、web 项目构建、Firefox/WebKit 冒烟、Web E2E 基线、miniapp 平台、workspace HMR 和 Bun CLI，填写 `pr-number` 后仍验证该 PR 的冻结合并候选。常规 PR CI 及其原生刷新仅在命中对应改动范围时运行这些检查，定时完整验证和独立手动完整诊断继续运行完整矩阵。其他定向诊断保持原有范围。
 
 根据修改范围补充原有专项检查，如 `ci-vite-host-consumer.yml`、`native-addon-correctness.yml`、`ci-tutorial-e2e.yml`、`ci-create-weapp-vite.yml`、`ci-acceptance.yml`、`ci-acceptance-http.yml`、`ci-vscode-extension.yml`、`ci-dimina.yml`、`deploy-website.yml`、`ci-performance.yml` 和 `wevu-runtime-size.yml`。原有 PR 路径条件仍生效，无关修改会在目标解析摘要中说明并跳过对应检查。
 

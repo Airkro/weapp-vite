@@ -83,7 +83,7 @@ describe('independent CI preparation with unchanged validation scope', () => {
     const job = read('reusable-quality-platform.yml').jobs['template-corpus']
     expect(job.needs).toEqual(['build'])
     expect(job.if).toContain('inputs.runs_on == \'ubuntu-latest\'')
-    expect(job.if).toContain('(!fromJSON(inputs.pr_context).isPr || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != \'false\')')
+    expect(job.if).toContain(`(!fromJSON(inputs.pr_context).isPr || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)) || toJSON(fromJSON(inputs.pr_context).scopes.templateCorpus) != 'false')`)
     expect(job.if).not.toContain('inputs.node_version')
     expect(job.with.install_playwright).toBe(true)
     expect(job.with.build_artifact_scope).toBe('packages/wxml')

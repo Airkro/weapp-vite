@@ -21,7 +21,6 @@ export function resolveConsumerBuilderNodeMajor(line = process.env.CONSUMER_BUIL
   return builderNodeMajors[line]
 }
 
-
 const digest = value => createHash('sha256').update(value).digest('hex')
 const fileDigest = async filename => digest(await readFile(filename))
 export const consumerEntryPackages = ['weapp-vite', 'wevu', '@weapp-vite/react']
