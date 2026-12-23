@@ -1,0 +1,4 @@
+[submodule "weapp-vite"]
+	path = weapp-vite
+	url = https://github.com/Airkro/weapp-vite.git
+	branch = main

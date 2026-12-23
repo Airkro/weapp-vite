@@ -1,49 +1,54 @@
 name: CI
 
 on:
-  # push:
-  #   branches: ['main']
-  schedule:
-    - cron: '20 1 * * *'
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      exclude-e2e-projects:
-        description: 排除的 E2E 专项 workspace，逗号分隔；留空运行完整范围
-        required: false
-        default: ''
-        type: string
-      pr-number:
-        description: PR 编号；留空保留当前分支或定时验证
-        required: false
-        default: ''
-        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.pr-number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  actions: read
   contents: read
-  pull-requests: read
 
 jobs:
-  pr-context:
-    if: ${{ github.repository == 'weapp-vite/weapp-vite' || github.event_name != 'schedule' }}
-    uses: ./.github/workflows/reusable-pr-context.yml
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
-      statuses: write
-    with:
-      pr_number: ${{ inputs.pr-number || '' }}
-      profile: ci
-  validation:
-    needs: pr-context
-    if: needs.pr-context.outputs.should_run == 'true'
-    uses: ./.github/workflows/validate-ci.yml
-    with:
-      pr_context: ${{ needs.pr-context.outputs.pr_context }}
-      exclude-e2e-projects: ${{ inputs.exclude-e2e-projects || '' }}
-    secrets: inherit
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck tooling
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Build packages
+        run: pnpm build
+      - name: Prepare app type configs
+        run: pnpm --filter wevu-a2ui-demo --filter wevu-comprehensive-demo --filter wevu-json-render-demo --filter wevu-vue-demo exec wv prepare
+      - name: Typecheck packages and apps
+        run: pnpm --filter "./packages-runtime/*" --filter "./apps/*" run typecheck
+      - name: Public type tests
+        run: pnpm test:types
+      - name: Unit tests
+        run: pnpm test
+      - name: CI e2e
+        run: pnpm e2e:ci

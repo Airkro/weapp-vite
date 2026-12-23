@@ -4,6 +4,6 @@
     "types": ["node"]
   },
   "include": [
-    "repoctl.config.ts"
+    "commitlint.config.ts"
   ]
 }

@@ -1,12 +1,11 @@
 import { createJiti } from 'jiti'
 import { defineEslintConfig } from 'repoctl/tooling'
-import { fixtureOverrides } from './scripts/eslint/fixtureOverrides.js'
 
 const jiti = createJiti(import.meta.url)
 const {
   createMiniProgramRuntimeConfig,
   miniProgramRuntimePlugin,
-} = await jiti.import('./packages/eslint/src/miniProgramRuntime.ts')
+} = await jiti.import('./weapp-vite/packages/eslint/src/miniProgramRuntime.ts')
 
 export default await defineEslintConfig({
   options: {
@@ -18,7 +17,7 @@ export default await defineEslintConfig({
     ignores: [
       '**/fixtures/**',
       // 冻结语料与证据按原字节校验，由 corpus:check 验证，不交给格式化器改写。
-      'packages/wxml/test/corpus/**',
+      'weapp-vite/packages/wxml/test/corpus/**',
       // 独立样式由 Stylelint 校验，生成的路由声明由构建器维护。
       '**/*.{css,scss,less,wxss,acss,ttss,qss,jxss}',
       '**/typed-router.d.ts',
@@ -34,16 +33,16 @@ export default await defineEslintConfig({
       '**/*.auto.{js,ts}',
       '**/node_modules/**',
       // 发布模板由准备流程生成并使用消费者工具链检查，避免仓库规则二次改写。
-      'packages/create-weapp-vite/templates/**',
+      'weapp-vite/packages/create-weapp-vite/templates/**',
       // 官方平台声明由生成器保留原始签名与许可证，生成副本不参与源码格式检查。
-      '@weapp-core/types/.generated/**',
+      'weapp-vite/@weapp-core/types/.generated/**',
       '**/dist/**',
       '**/dist-*/**',
       '**/dist-plugin/**',
       '**/dist-web/**',
       '**/build/**',
-      '!packages/weapp-vite/src/cli/commands/build/',
-      '!packages/weapp-vite/src/cli/commands/build/**',
+      '!weapp-vite/packages/weapp-vite/src/cli/commands/build/',
+      '!weapp-vite/packages/weapp-vite/src/cli/commands/build/**',
       '**/coverage/**',
       '!scripts/templateCorpus/coverage/',
       '!scripts/templateCorpus/coverage/**',
@@ -59,13 +58,13 @@ export default await defineEslintConfig({
       '**/.wevu-config/**',
       'website/blog/release1_7.md',
       'node_modules/**',
-      'packages/vite-plugin-performance/*.md',
+      'weapp-vite/packages/vite-plugin-performance/*.md',
       'website/guide/module.md',
-      'packages/weapp-vite/modules/**',
-      'packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
-      'packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
-      'packages/qr/src/vendor/reader/**',
-      'packages/qr/src/vendor/terminal/**',
+      'weapp-vite/packages/weapp-vite/modules/**',
+      'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
+      'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
+      'weapp-vite/packages/qr/src/vendor/reader/**',
+      'weapp-vite/packages/qr/src/vendor/terminal/**',
       'templates/weapp-vite-wevu-tailwindcss-tdesign-retail-template/src/pages/category/components/goods-category/components/c-sidebar/README.md',
       'website/blog/release6.md',
       'docs/core-architecture.md',
@@ -88,12 +87,12 @@ export default await defineEslintConfig({
       },
     }, {
       files: [
-        'packages/dashboard/**/*.{js,ts,mjs,cjs,vue}',
+        'weapp-vite/packages/dashboard/**/*.{js,ts,mjs,cjs,vue}',
         'apps/socket-io-chat/web/**/*.{js,ts,vue}',
         'website/**/*.{js,ts,vue}',
-        'packages/weapp-vite/example/**/*.{js,ts,tsx,vue}',
-        'mpcore/demos/web/**/*.{js,ts,tsx,vue}',
-        'mpcore/packages/simulator/e2e/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/packages/weapp-vite/example/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/mpcore/demos/web/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/mpcore/packages/simulator/e2e/**/*.{js,ts,tsx,vue}',
       ],
       rules: {
         'wevu/no-risky-api': 'off',
@@ -115,13 +114,13 @@ export default await defineEslintConfig({
     }, {
       ...createMiniProgramRuntimeConfig({
         files: [
-          'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-          'packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-          'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
-          'packages-runtime/web-apis/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-          '@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/web-apis/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'apps/wevu-graphics-games/src/**/*.ts',
           'e2e-apps/*/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'templates/*/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
@@ -129,12 +128,12 @@ export default await defineEslintConfig({
       }),
     }, {
       files: [
-        'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-        'packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-        'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
-        '@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'apps/wevu-graphics-games/src/**/*.ts',
       ],
       ignores: [
@@ -150,7 +149,7 @@ export default await defineEslintConfig({
         'mini-program/no-implicit-runtime-polyfill': 'error',
       },
     }, {
-      files: ['packages-runtime/web-apis/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'],
+      files: ['weapp-vite/packages-runtime/web-apis/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'],
       plugins: {
         'mini-program': miniProgramRuntimePlugin,
       },
@@ -162,7 +161,7 @@ export default await defineEslintConfig({
       files: [
         'packages/**/src/**/*.{js,ts,mjs,cjs,vue}',
         'packages-runtime/**/src/**/*.{js,ts,mjs,cjs,vue}',
-        '@weapp-core/**/src/**/*.{js,ts,mjs,cjs,vue}',
+        'weapp-vite/@weapp-core/**/src/**/*.{js,ts,mjs,cjs,vue}',
         'apps/**/src/**/*.{js,ts,mjs,cjs,vue}',
         'e2e-apps/**/src/**/*.{js,ts,mjs,cjs,vue}',
         'templates/**/src/**/*.{js,ts,mjs,cjs,vue}',
@@ -172,7 +171,7 @@ export default await defineEslintConfig({
         'prefer-object-has-own': 'off',
       },
     }, {
-      files: ['packages/**/src/**/*.{js,ts,mjs,cjs}', '@weapp-core/**/src/**/*.{js,ts,mjs,cjs}', 'scripts/**/*.{js,ts,mjs,cjs}'],
+      files: ['packages/**/src/**/*.{js,ts,mjs,cjs}', 'weapp-vite/@weapp-core/**/src/**/*.{js,ts,mjs,cjs}', 'scripts/**/*.{js,ts,mjs,cjs}'],
       rules: {
         'no-restricted-imports': ['error', {
           paths: [
@@ -229,12 +228,12 @@ export default await defineEslintConfig({
         }],
       },
     }, {
-      files: ['@weapp-core/logger/src/index.ts'],
+      files: ['weapp-vite/@weapp-core/logger/src/index.ts'],
       rules: {
         'no-restricted-imports': 'off',
       },
     }, {
-      files: ['./packages/rolldown-require/**/*.ts'],
+      files: ['./weapp-vite/packages/rolldown-require/**/*.ts'],
       rules: {
         'style/max-statements-per-line': 'off',
         'ts/no-use-before-define': 'off',
@@ -252,28 +251,28 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/upload/package.json'],
+      files: ['weapp-vite/packages/upload/package.json'],
       rules: {
         // 上传凭据保留 .env 声明顺序与 dotenv-expand 引用展开；升版复用 npm 的 semver 与 tinyexec 子进程语义。
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/oxfmt/package.json', 'packages/oxlint/package.json', 'packages/language-service/package.json'],
+      files: ['weapp-vite/packages/oxfmt/package.json', 'weapp-vite/packages/oxlint/package.json', 'weapp-vite/packages/language-service/package.json'],
       rules: {
         // 格式入口依赖跨平台进程启动及与 Vite Plus 一致的路径 glob 语义。
         'e18e/ban-dependencies': ['warn', { allowed: ['execa', 'fast-glob'] }],
       },
     }, {
-      files: ['@weapp-core/shared/package.json', '@weapp-core/shared/test-d/get-value.test-d.ts'],
+      files: ['weapp-vite/@weapp-core/shared/package.json', 'weapp-vite/@weapp-core/shared/test-d/get-value.test-d.ts'],
       rules: {
         // 既有公开 get 导出保留上游重载与 Options，发布声明需要同一依赖。
         'e18e/ban-dependencies': ['warn', { allowed: ['get-value'] }],
       },
     }, {
       files: [
-        'packages/weapp-vite/package.json',
-        'packages/create-weapp-vite/package.json',
-        'packages/upload/src/autoMetadata.ts',
+        'weapp-vite/packages/weapp-vite/package.json',
+        'weapp-vite/packages/create-weapp-vite/package.json',
+        'weapp-vite/packages/upload/src/autoMetadata.ts',
       ],
       rules: {
         // 构建器、脚手架与上传升版复用 npm 的 semver caret、预发布和版本递增语义。
@@ -292,14 +291,14 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/tailwindcss/package.json'],
+      files: ['weapp-vite/packages/tailwindcss/package.json'],
       rules: {
         // 来源匹配保留上游 micromatch 的 glob、隐藏文件与异常短路语义。
         'e18e/ban-dependencies': 'off',
       },
     }, {
       // Preserve Windows command resolution, abort handling and process cleanup semantics.
-      files: ['packages/weapp-ide-cli/package.json', 'packages/agent-core/package.json', 'packages/agent-mini-program/package.json', 'packages/agent-cli/package.json', 'packages/acceptance/package.json'],
+      files: ['weapp-vite/packages/weapp-ide-cli/package.json', 'weapp-vite/packages/agent-core/package.json', 'weapp-vite/packages/agent-mini-program/package.json', 'weapp-vite/packages/agent-cli/package.json', 'weapp-vite/packages/acceptance/package.json'],
       rules: {
         'e18e/ban-dependencies': 'off',
       },
@@ -310,7 +309,7 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/Element.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/Element.ts'],
       rules: {
         'ts/no-use-before-define': 'off',
       },
@@ -372,15 +371,15 @@ export default await defineEslintConfig({
         'e18e/prefer-static-regex': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/internal/compat.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/internal/compat.ts'],
       rules: {
         'e18e/prefer-static-regex': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/internal/compat/strings.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/internal/compat/strings.ts'],
       rules: {
         'e18e/prefer-static-regex': 'off',
       },
-    }, ...fixtureOverrides],
+    }],
   },
 })
