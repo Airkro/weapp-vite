@@ -1,9 +1,9 @@
 /* eslint-disable no-template-curly-in-string -- GitHub Actions 表达式必须按字面量核验。 */
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { resolvePrContext } from '../../.github/scripts/pr-context.mjs'
+import { resolveJobScopes, resolvePrContext } from '../../.github/scripts/pr-context.mjs'
 import { expression, frozenJobCondition, frozenWorkflowText, readWorkflowFixture } from '../workflowFixture.mjs'
 
 interface WorkflowJob {
@@ -318,6 +318,34 @@ describe('bounded HMR workflow diagnosis', () => {
     expect(String(jobs['miniapp-platform-build-gate']?.if)).toContain('needs.e2e-workspace-build-ubuntu.result == \'success\'')
   })
 
+  it('keeps every workflow scope gate conservative for missing scopes and manual full runs', async () => {
+    const root = new URL('../../.github/workflows/', import.meta.url)
+    const manualFull = `github.event_name == 'workflow_dispatch' && !contains(fromJSON('["pull_request","native_refresh"]'), fromJSON(inputs.pr_context).event)`
+    const scopes = new Set<string>()
+    let gated = 0
+    for (const name of (await readdir(root)).filter(file => /\.ya?ml$/u.test(file))) {
+      const config = parse(await readFile(new URL(name, root), 'utf8')) as { jobs?: Record<string, WorkflowJob> }
+      for (const [jobName, job] of Object.entries(config.jobs ?? {})) {
+        const condition = typeof job?.if === 'string' ? job.if : ''
+        const matches = [...condition.matchAll(/\bscopes\??\.(\w+)/gu)]
+        if (!matches.length) {
+          continue
+        }
+        gated++
+        expect(condition, `${name}#${jobName}`).toContain(manualFull)
+        expect(condition, `${name}#${jobName}`).not.toMatch(/\bscopes\??\.\w+\)\s*==\s*'false'/u)
+        for (const [, scope] of matches) {
+          scopes.add(scope!)
+          const occurrences = condition.match(new RegExp(`scopes\\.${scope}\\b`, 'gu')) ?? []
+          const guarded = condition.match(new RegExp(`toJSON\\(fromJSON\\(inputs\\.pr_context\\)\\.scopes\\.${scope}\\) != 'false'`, 'gu')) ?? []
+          expect(guarded.length, `${name}#${jobName}: ${scope}`).toBe(occurrences.length)
+        }
+      }
+    }
+    expect(gated).toBeGreaterThanOrEqual(10)
+    expect([...scopes].sort()).toEqual(['miniappPlatform', 'sharedCompilerHosts', 'templateCorpus', 'webBrowserSmoke', 'webE2eBaseline', 'webProjectBuilds', 'workspaceHmr'])
+  })
+
   it.each<DiagnosticScenario>([
     { name: 'native PR skips out-of-scope lanes', event: 'pull_request', contextEvent: 'pull_request', isPr: true, expected: [] },
     { name: 'native PR runs scoped lanes', event: 'pull_request', contextEvent: 'pull_request', isPr: true, changedFiles: ['apps/demo.ts'], expected: ['web-project-builds'] },
@@ -344,17 +372,17 @@ describe('bounded HMR workflow diagnosis', () => {
       head: { sha: headSha, ref: 'fix/diagnostics', repo: { full_name: repository } },
       base: { sha: baseSha, ref: 'main', repo: { full_name: repository } },
     }
+    const jobScopes = {
+      sharedCompilerHosts: ['packages/weapp-vite/**'],
+      webProjectBuilds: ['apps/**'],
+      webBrowserSmoke: ['packages-runtime/**'],
+    }
     const context = await resolvePrContext({
       repository,
       runId: '123',
       driverSha,
       refName: 'main',
       prNumber: isPr ? '42' : '',
-      jobScopes: {
-        sharedCompilerHosts: ['packages/weapp-vite/**'],
-        webProjectBuilds: ['apps/**'],
-        webBrowserSmoke: ['packages-runtime/**'],
-      },
     }, async (endpoint: string) => {
       if (endpoint.startsWith('/pulls/42/files')) {
         return changedFiles.map(filename => ({ filename }))
@@ -369,6 +397,10 @@ describe('bounded HMR workflow diagnosis', () => {
     })
     if (contextEvent) {
       context.event = contextEvent
+      context.scopes = resolveJobScopes(jobScopes, changedFiles.map(filename => ({ filename })))
+    }
+    else if (isPr) {
+      context.scopes = Object.fromEntries(Object.keys(jobScopes).map(scope => [scope, false]))
     }
     expect(context.isPr).toBe(isPr)
     expect(context.checkoutSha).toBe(isPr ? mergeSha : driverSha)

@@ -60,8 +60,8 @@ export function resolveJobScopes(jobScopes, files, alwaysPaths = [], conservativ
   ]))
 }
 
-/** 手动 PR 验证只读解析一次目标，后续任务消费固定的提交信息。 */
-export async function resolvePrContext({ repository, runId, runAttempt = 1, driverSha, refName, prNumber = '', paths = [], baseBranches = [], checkoutMode = 'merge', jobScopes = {}, alwaysPaths = [] }, get) {
+/** 手动 PR 验证只读解析一次目标，后续任务消费固定的提交信息；任务范围仅由原生 PR 上下文计算。 */
+export async function resolvePrContext({ repository, runId, runAttempt = 1, driverSha, refName, prNumber = '', paths = [], baseBranches = [], checkoutMode = 'merge' }, get) {
   if (!['head', 'merge'].includes(checkoutMode)) {
     throw new Error('PR checkout mode must be head or merge')
   }
@@ -114,8 +114,7 @@ export async function resolvePrContext({ repository, runId, runAttempt = 1, driv
       context.baseSha = sha(base.object?.sha)
     }
     const pathFilters = patterns(paths)
-    const scopeEntries = Object.entries(normalizedJobScopes(jobScopes))
-    if (context.shouldRun && (pathFilters.length || scopeEntries.length)) {
+    if (context.shouldRun && pathFilters.length) {
       const files = []
       for (let page = 1; ; page++) {
         const rows = await get(`/pulls/${number}/files?per_page=100&page=${page}`)
@@ -129,10 +128,7 @@ export async function resolvePrContext({ repository, runId, runAttempt = 1, driv
       }
       // API 超过三千条时可能截断；宁可保留验证，不把未知变更当作无关路径。
       const truncated = files.length >= 3000
-      if (pathFilters.length) {
-        context.shouldRun = truncated || matchesFilters(files.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)), pathFilters)
-      }
-      context.scopes = resolveJobScopes(jobScopes, files, alwaysPaths, truncated)
+      context.shouldRun = truncated || matchesFilters(files.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)), pathFilters)
     }
     if (context.shouldRun && checkoutMode === 'merge') {
       if (!pull.merge_commit_sha) {
@@ -184,7 +180,7 @@ async function main() {
   const get = createGitHubGet({ repository, token: process.env.GITHUB_TOKEN, apiUrl: process.env.GITHUB_API_URL, apiVersion: '2022-11-28' })
   let context
   try {
-    const { profiles, alwaysPaths, jobScopes } = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../pr-checks.json', import.meta.url), 'utf8')))
+    const { profiles, alwaysPaths } = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../pr-checks.json', import.meta.url), 'utf8')))
     const profile = process.env.PR_PROFILE ? profiles[process.env.PR_PROFILE] : undefined
     if (process.env.PR_PROFILE && !profile) {
       throw new Error('Unknown PR validation profile')
@@ -199,8 +195,6 @@ async function main() {
       paths: profile ? profilePaths(process.env.PR_PROFILE, profile, alwaysPaths) : [],
       baseBranches: profile ? (profile.baseBranches ?? []) : [],
       checkoutMode: profile ? (profile.checkoutMode ?? 'merge') : process.env.PR_CHECKOUT_MODE ?? 'merge',
-      jobScopes,
-      alwaysPaths,
     }, get)
   }
   catch (error) {

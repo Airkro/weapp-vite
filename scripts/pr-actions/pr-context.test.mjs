@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { describe, expect, it, vi } from 'vitest'
+import { parse } from 'yaml'
 import { createGitHubGet } from '../../.github/scripts/github-api.mjs'
 import { resolvePrCheckPolicy } from '../../.github/scripts/pr-check-policy.mjs'
 import { matchesFilters, profilePaths, resolveJobScopes, resolvePrContext, validatePrContext } from '../../.github/scripts/pr-context.mjs'
@@ -103,20 +104,24 @@ describe('manual PR target resolution', () => {
     expect(() => resolvePrCheckPolicy({ alwaysPaths: [], pathGroups: {}, jobScopes: { web: 'packages/**' }, profiles: {} })).toThrow('路径')
   })
 
-  it('computes manual job scopes from frozen files, shared paths and truncation boundaries', async () => {
+  it('computes native job scopes directly and leaves manual contexts without computed scopes', async () => {
     const jobScopes = { web: ['packages/hmr/**'], docs: ['docs/**'] }
-    const withFiles = files => vi.fn(async endpoint => endpoint.includes('/files?') ? files : respond(endpoint))
-    const scoped = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes, alwaysPaths: ['.github/workflows/ci-pr.yml'] }, withFiles([{ filename: 'packages/hmr/src/index.ts' }]))
-    expect(scoped.scopes).toEqual({ web: true, docs: false })
-    const shared = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes, alwaysPaths: ['.github/workflows/ci-pr.yml'] }, withFiles([{ filename: '.github/workflows/ci-pr.yml' }]))
-    expect(shared.scopes).toEqual({ web: true, docs: true })
-    const truncated = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes }, withFiles(Array.from({ length: 100 }, (_, index) => ({ filename: `docs/${index}.md` }))))
-    expect(truncated.scopes).toEqual({ web: true, docs: true })
+    const alwaysPaths = ['.github/workflows/ci-pr.yml']
+    expect(resolveJobScopes(jobScopes, [{ filename: 'packages/hmr/src/index.ts' }], alwaysPaths)).toEqual({ web: true, docs: false })
+    expect(resolveJobScopes(jobScopes, [{ filename: '.github/workflows/ci-pr.yml' }], alwaysPaths)).toEqual({ web: true, docs: true })
+    expect(resolveJobScopes(jobScopes, [{ filename: 'docs/renamed.md', previous_filename: 'packages/hmr/src/index.ts' }], alwaysPaths)).toEqual({ web: true, docs: true })
+    expect(resolveJobScopes(jobScopes, [{ filename: 'docs/renamed.md' }], alwaysPaths, true)).toEqual({ web: true, docs: true })
     for (const malformed of [null, [], 'invalid']) {
       expect(resolveJobScopes(malformed, [{ filename: 'packages/hmr/src/index.ts' }])).toEqual({})
-      const ignored = await resolvePrContext({ ...input, paths: ['packages/**'], jobScopes: malformed }, withFiles([{ filename: 'packages/hmr/src/index.ts' }]))
-      expect(ignored.scopes).toEqual({})
     }
+    const filesGet = vi.fn(async endpoint => endpoint.includes('/files?') ? [{ filename: 'docs/change.md' }] : respond(endpoint))
+    const context = await resolvePrContext({ ...input, paths: ['docs/**'], jobScopes, alwaysPaths }, filesGet)
+    expect(context.scopes).toEqual({})
+    expect(filesGet.mock.calls.some(([endpoint]) => endpoint.includes('/files?'))).toBe(true)
+    const scopeOnlyGet = vi.fn(respond)
+    const scopeOnly = await resolvePrContext({ ...input, jobScopes, alwaysPaths }, scopeOnlyGet)
+    expect(scopeOnly.scopes).toEqual({})
+    expect(scopeOnlyGet.mock.calls.some(([endpoint]) => endpoint.includes('/files?'))).toBe(false)
   })
 
   it('uses the invocation commit for standalone or scheduled validation without querying PRs', async () => {
@@ -341,6 +346,91 @@ describe('manual PR target resolution', () => {
     for (const input of miniappInputs) {
       expect(matchesFilters([input], policy.jobScopes.miniappPlatform), input).toBe(true)
     }
+  })
+
+  it('keeps scoped workflow commands inside their declared job scopes', async () => {
+    const policy = resolvePrCheckPolicy(JSON.parse(await readFile(new URL('../../.github/pr-checks.json', import.meta.url), 'utf8')))
+    const root = path.resolve(import.meta.dirname, '../..')
+    const rootScripts = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).scripts ?? {}
+    const repoPath = /^(?:packages(?:-runtime)?|packages-private|@weapp-core|mpcore|apps|templates|e2e-apps|e2e|integrations|test|scripts|benchmarks)\//u
+    const normalize = token => token.replace(/^['"]+/u, '').replace(/['",;)]+$/u, '')
+    const collect = (command, scripts = new Set()) => {
+      const tokens = String(command).split(/\s+/u).map(normalize).filter(Boolean)
+      const found = []
+      for (let index = 0; index < tokens.length; index++) {
+        const token = tokens[index]
+        if (token.includes('$') || token.includes('*')) {
+          continue
+        }
+        if (token.startsWith('./')) {
+          found.push(token.slice(2))
+          continue
+        }
+        if (repoPath.test(token)) {
+          found.push(token)
+        }
+        if (token !== 'pnpm') {
+          continue
+        }
+        const name = tokens[index + 1] === 'run' ? tokens[index + 2] : tokens[index + 1]
+        if (name && !name.startsWith('-') && Object.hasOwn(rootScripts, name) && !scripts.has(name)) {
+          scripts.add(name)
+          found.push(...collect(rootScripts[name], scripts))
+        }
+      }
+      return found
+    }
+    const workflowRoot = path.resolve(import.meta.dirname, '../../.github/workflows')
+    const workflows = new Map()
+    const loadWorkflow = async (name) => {
+      if (!workflows.has(name)) {
+        const target = path.resolve(workflowRoot, name)
+        if (!target.startsWith(`${workflowRoot}${path.sep}`) || !/\.ya?ml$/u.test(name)) {
+          return {}
+        }
+        workflows.set(name, parse(await readFile(target, 'utf8')))
+      }
+      return workflows.get(name)
+    }
+    const workflowCommands = async (config, seen = new Set()) => {
+      const commands = []
+      for (const job of Object.values(config?.jobs ?? {})) {
+        commands.push(job?.with?.main_command, job?.with?.build_command)
+        for (const step of Array.isArray(job?.steps) ? job.steps : []) {
+          // 共享工作流中由调用参数控制的步骤不会在未启用该能力的任务里执行，不能误当作固定依赖。
+          if (typeof step?.run === 'string' && !(typeof step.if === 'string' && step.if.includes('inputs.'))) {
+            commands.push(step.run)
+          }
+        }
+        if (typeof job?.uses === 'string' && job.uses.startsWith('./.github/workflows/')) {
+          const child = path.basename(job.uses)
+          if (!seen.has(child)) {
+            seen.add(child)
+            commands.push(...await workflowCommands(await loadWorkflow(child), seen))
+          }
+        }
+      }
+      return commands.filter(value => typeof value === 'string')
+    }
+    let gatedJobs = 0
+    for (const name of (await readdir(workflowRoot)).filter(file => /\.ya?ml$/u.test(file))) {
+      const config = await loadWorkflow(name)
+      for (const [jobName, job] of Object.entries(config?.jobs ?? {})) {
+        const condition = String(job?.if ?? '')
+        const scopes = [...condition.matchAll(/\bscopes\??\.(\w+)/gu)].map(([, scope]) => scope)
+        if (!scopes.length) {
+          continue
+        }
+        gatedJobs++
+        const allowed = [...policy.alwaysPaths, ...scopes.flatMap(scope => policy.jobScopes[scope] ?? [])]
+        for (const command of await workflowCommands({ jobs: { job } }, new Set([name]))) {
+          for (const file of collect(command)) {
+            expect(matchesFilters([file], allowed), `${name}#${jobName}: ${file}`).toBe(true)
+          }
+        }
+      }
+    }
+    expect(gatedJobs).toBeGreaterThanOrEqual(9)
   })
 
   it('keeps every job scope reachable from the PR profiles that run its jobs and referenced by workflows', async () => {
