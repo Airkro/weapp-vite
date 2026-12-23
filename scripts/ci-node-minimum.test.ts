@@ -287,9 +287,9 @@ describe('ordinary CI Node setup before candidate installation', () => {
     const run = workflow('reusable-node-command.yml').jobs.run!
     const prNodeSelector = `\${{ fromJSON(inputs.pr_context).isPr && 'lts' || 'lts-1' }}`
     expect(consumer.jobs.prepare!.with).toMatchObject({ node_version: prNodeSelector, resolve_node_support: true, include_previous_node_support: '${{ !fromJSON(inputs.pr_context).isPr }}' })
-    expect(consumer.jobs.contracts!.with).toMatchObject({ node_version: prNodeSelector, consume_build_artifact: 'consumer-${{ inputs.runs_on }}-build' })
-    expect(consumer.jobs['dependency-compatibility']!.with).toMatchObject({ node_version: prNodeSelector, consume_build_artifact: 'consumer-${{ inputs.runs_on }}-build' })
-    expect(consumer.jobs.prepare!.with?.build_artifact_name).toBe('consumer-${{ inputs.runs_on }}-build')
+    expect(consumer.jobs.contracts!.with).toMatchObject({ node_version: prNodeSelector, consume_build_artifact: '${{ inputs.shared_build_artifact || format(\'consumer-{0}-build\', inputs.runs_on) }}' })
+    expect(consumer.jobs['dependency-compatibility']!.with).toMatchObject({ node_version: prNodeSelector, consume_build_artifact: '${{ inputs.shared_build_artifact || format(\'consumer-{0}-build\', inputs.runs_on) }}' })
+    expect(consumer.jobs.prepare!.with?.build_artifact_name).toBe('${{ inputs.shared_build_artifact == \'\' && format(\'consumer-{0}-build\', inputs.runs_on) || \'\' }}')
     expect(action('run-consumer-node-support-v2').runs.steps.find(step => step.uses?.startsWith('actions/download-artifact'))?.with?.name).toBe('consumer-${{ inputs.runs_on }}-build')
     expect(workflow('validate-ci-policy.yml').jobs.policy!.strategy?.matrix['node-version']).toBe(`\${{ fromJSON(fromJSON(inputs.pr_context).isPr && '["lts"]' || '["lts","lts-1"]') }}`)
     expect(run.outputs).toMatchObject({
