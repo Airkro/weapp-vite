@@ -141,6 +141,27 @@
     },
     {
       "path": "./weapp-vite/packages/weapp-vite"
+    },
+    {
+      "path": "./apps/wevu-a2ui-demo"
+    },
+    {
+      "path": "./apps/wevu-bargain-activity"
+    },
+    {
+      "path": "./apps/wevu-comprehensive-demo"
+    },
+    {
+      "path": "./apps/wevu-graphics-games"
+    },
+    {
+      "path": "./apps/wevu-graphics-particles"
+    },
+    {
+      "path": "./apps/wevu-json-render-demo"
+    },
+    {
+      "path": "./apps/wevu-vue-demo"
     }
   ],
   "files": []
