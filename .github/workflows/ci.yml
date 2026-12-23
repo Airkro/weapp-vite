@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '0 2 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -18,9 +20,13 @@ permissions:
 
 jobs:
   verify:
-    name: Verify
+    name: Verify (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -32,16 +38,25 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version: ${{ matrix.node }}
           cache: pnpm
+      - name: Advance submodule to upstream main
+        if: github.event_name == 'schedule'
+        run: git submodule update --remote --merge weapp-vite
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install ${{ github.event_name == 'schedule' && '--no-frozen-lockfile' || '--frozen-lockfile' }}
       - name: Typecheck tooling
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: Check package metadata
+        run: pnpm check:packages
       - name: Build packages
         run: pnpm build
+      - name: Pack package tarballs
+        run: |
+          mkdir -p "$RUNNER_TEMP/weapp-packs"
+          pnpm --filter "./packages-runtime/*" exec pnpm pack --pack-destination "$RUNNER_TEMP/weapp-packs"
       - name: Prepare app type configs
         run: pnpm --filter wevu-a2ui-demo --filter wevu-comprehensive-demo --filter wevu-json-render-demo --filter wevu-vue-demo exec wv prepare
       - name: Typecheck packages and apps

@@ -7,11 +7,11 @@
   "homepage": "https://vite.weapp.dev/packages/wevu-echarts",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/weapp-vite/weapp-vite.git",
+    "url": "git+https://github.com/weapp-vite/ecosystem.git",
     "directory": "packages-runtime/echarts"
   },
   "bugs": {
-    "url": "https://github.com/weapp-vite/weapp-vite/issues"
+    "url": "https://github.com/weapp-vite/ecosystem/issues"
   },
   "keywords": [
     "wevu",
@@ -121,8 +121,8 @@
   "peerDependencies": {
     "vite": "^8.0.0",
     "vue": "^3.5.0",
-    "weapp-vite": "workspace:*",
-    "wevu": "workspace:*"
+    "weapp-vite": "workspace:^",
+    "wevu": "workspace:^"
   },
   "dependencies": {
     "echarts": "catalog:",

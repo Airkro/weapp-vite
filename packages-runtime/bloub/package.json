@@ -4,13 +4,13 @@
   "version": "0.0.0",
   "description": "面向 Wevu 小程序的 Bloub 动态头像组件，支持毛绒与扁平材质",
   "license": "MIT",
-  "homepage": "https://github.com/weapp-vite/weapp-vite/tree/main/packages-runtime/bloub",
+  "homepage": "https://github.com/weapp-vite/ecosystem/tree/main/packages-runtime/bloub",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/weapp-vite/weapp-vite.git",
+    "url": "git+https://github.com/weapp-vite/ecosystem.git",
     "directory": "packages-runtime/bloub"
   },
-  "bugs": { "url": "https://github.com/weapp-vite/weapp-vite/issues" },
+  "bugs": { "url": "https://github.com/weapp-vite/ecosystem/issues" },
   "keywords": ["wevu", "bloub", "avatar", "miniprogram"],
   "sideEffects": ["./components/**/*.vue"],
   "repoctl": { "packageCheck": { "runtimeAssets": ["."] } },
@@ -27,7 +27,7 @@
     "test:types": "pnpm run test:types:check",
     "test:types:check": "tsd --files \"test-d/**/*.test-d.ts\""
   },
-  "peerDependencies": { "wevu": "workspace:*" },
+  "peerDependencies": { "wevu": "workspace:^" },
   "dependencies": { "@meowsora/bloub-core": "3.0.0-rc.2" },
   "devDependencies": {
     "tsd": "catalog:",
