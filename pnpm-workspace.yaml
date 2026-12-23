@@ -9,10 +9,21 @@ packages:
   - packages-runtime/*
   - benchmarks/*
   - weapp-vite/packages/weapp-vite
+  - weapp-vite/packages/acceptance
+  - weapp-vite/packages/ast
+  - weapp-vite/packages/ast-native*
+  - weapp-vite/packages/create-weapp-vite
+  - weapp-vite/packages/hmr
+  - weapp-vite/packages/rolldown-require
+  - weapp-vite/packages/wxml
   - weapp-vite/packages-runtime/wevu
+  - weapp-vite/packages-runtime/wevu-compiler
+  - weapp-vite/packages-runtime/i18n
+  - weapp-vite/packages-runtime/weapi
+  - weapp-vite/packages-runtime/web-apis
   - weapp-vite/mpcore/packages/*
   - weapp-vite/mpcore/demos/*
-  - '@weapp-core/*'
+  - weapp-vite/@weapp-core/*
   - extensions/*
   - website
   - '!packages/**/test/**'

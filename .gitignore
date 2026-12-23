@@ -2,10 +2,10 @@
 
 # dependencies
 node_modules
-!packages/rolldown-require/test/fixture/externalize-paths/node_modules/
-!packages/rolldown-require/test/fixture/externalize-paths/node_modules/**
-!packages/rolldown-require/test/fixture/externalize-paths/sub/node_modules/
-!packages/rolldown-require/test/fixture/externalize-paths/sub/node_modules/**
+!weapp-vite/packages/rolldown-require/test/fixture/externalize-paths/node_modules/
+!weapp-vite/packages/rolldown-require/test/fixture/externalize-paths/node_modules/**
+!weapp-vite/packages/rolldown-require/test/fixture/externalize-paths/sub/node_modules/
+!weapp-vite/packages/rolldown-require/test/fixture/externalize-paths/sub/node_modules/**
 !test/fixture-projects/weapp-vite/shared-chunk-modes/node_modules/
 test/fixture-projects/weapp-vite/shared-chunk-modes/node_modules/*
 !test/fixture-projects/weapp-vite/shared-chunk-modes/node_modules/fake-pkg/
@@ -23,8 +23,8 @@ coverage
 # 覆盖率验收工具与冻结证据属于源码交付，不能被报告目录规则排除。
 !scripts/templateCorpus/coverage/
 !scripts/templateCorpus/coverage/**
-!packages/wxml/test/corpus/validation/reports/coverage/
-!packages/wxml/test/corpus/validation/reports/coverage/**
+!weapp-vite/packages/wxml/test/corpus/validation/reports/coverage/
+!weapp-vite/packages/wxml/test/corpus/validation/reports/coverage/**
 
 # Derived DOM coverage reports: generate locally / upload in CI, never commit.
 /e2e/dom-acceptance-inventory.json
@@ -63,8 +63,8 @@ yarn-error.log*
 
 dist
 dist-plugin
-packages/ast-native/target/
-packages/ast-native/*.node
+weapp-vite/packages/ast-native/target/
+weapp-vite/packages/ast-native/*.node
 packages/ast-native-*/**/*.node
 .wevu
 .wevu-config

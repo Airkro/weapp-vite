@@ -2,43 +2,43 @@
   "extends": "./tsconfig.base.json",
   "references": [
     {
-      "path": "./@weapp-core/constants"
+      "path": "./weapp-vite/@weapp-core/constants"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/cjs"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/cjs"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/fullInit"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/fullInit"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/initConfig"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/initConfig"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/no-pkg-json"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/no-pkg-json"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/vite-native-skyline"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/vite-native-skyline"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/vite-native-ts-skyline"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/vite-native-ts-skyline"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/vite-native-ts"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/vite-native-ts"
     },
     {
-      "path": "./@weapp-core/init/test/fixtures/vite-native"
+      "path": "./weapp-vite/@weapp-core/init/test/fixtures/vite-native"
     },
     {
-      "path": "./@weapp-core/init"
+      "path": "./weapp-vite/@weapp-core/init"
     },
     {
-      "path": "./@weapp-core/logger"
+      "path": "./weapp-vite/@weapp-core/logger"
     },
     {
-      "path": "./@weapp-core/schematics"
+      "path": "./weapp-vite/@weapp-core/schematics"
     },
     {
-      "path": "./@weapp-core/shared"
+      "path": "./weapp-vite/@weapp-core/shared"
     },
     {
       "path": "./apps/alipay-antd-mini-demo"
@@ -245,16 +245,16 @@
       "path": "./packages-private/sfc-playground"
     },
     {
-      "path": "./packages-runtime/weapi"
+      "path": "./weapp-vite/packages-runtime/weapi"
     },
     {
-      "path": "./packages-runtime/web-apis"
+      "path": "./weapp-vite/packages-runtime/web-apis"
     },
     {
       "path": "./packages-runtime/web"
     },
     {
-      "path": "./packages-runtime/wevu-compiler"
+      "path": "./weapp-vite/packages-runtime/wevu-compiler"
     },
     {
       "path": "./packages-runtime/wevu-pixijs"
@@ -272,10 +272,10 @@
       "path": "./weapp-vite/packages-runtime/wevu"
     },
     {
-      "path": "./packages/ast"
+      "path": "./weapp-vite/packages/ast"
     },
     {
-      "path": "./packages/create-weapp-vite"
+      "path": "./weapp-vite/packages/create-weapp-vite"
     },
     {
       "path": "./packages/dashboard"
@@ -293,10 +293,10 @@
       "path": "./packages/qr"
     },
     {
-      "path": "./packages/rolldown-require/test/fixture/resolve-tsconfig-paths"
+      "path": "./weapp-vite/packages/rolldown-require/test/fixture/resolve-tsconfig-paths"
     },
     {
-      "path": "./packages/rolldown-require"
+      "path": "./weapp-vite/packages/rolldown-require"
     },
     {
       "path": "./packages/vite-plugin-performance"

@@ -199,8 +199,8 @@ async function validateDistribution(sources, packageSkills, issues) {
     publicSkills: names,
   }).map(issue => `${CONSUMER_GUIDE}: ${issue}`))
 
-  const templates = JSON.parse(await fs.readFile('packages/create-weapp-vite/src/templateDefinitions.json', 'utf8'))
-  const { generatedAgentGuidelines } = await import('../../packages/create-weapp-vite/src/generated/agents.ts')
+  const templates = JSON.parse(await fs.readFile('weapp-vite/packages/create-weapp-vite/src/templateDefinitions.json', 'utf8'))
+  const { generatedAgentGuidelines } = await import('../../weapp-vite/packages/create-weapp-vite/src/generated/agents.ts')
   for (const template of templates) {
     const selected = template.skills
     if (!Array.isArray(selected) || selected.some(name => !consumerSkills.includes(name))) {
