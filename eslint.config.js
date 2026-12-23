@@ -64,8 +64,8 @@ export default await defineEslintConfig({
       'weapp-vite/packages/weapp-vite/modules/**',
       'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
       'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
-      'packages/qr/src/vendor/reader/**',
-      'packages/qr/src/vendor/terminal/**',
+      'weapp-vite/packages/qr/src/vendor/reader/**',
+      'weapp-vite/packages/qr/src/vendor/terminal/**',
       'templates/weapp-vite-wevu-tailwindcss-tdesign-retail-template/src/pages/category/components/goods-category/components/c-sidebar/README.md',
       'website/blog/release6.md',
       'docs/core-architecture.md',
@@ -88,7 +88,7 @@ export default await defineEslintConfig({
       },
     }, {
       files: [
-        'packages/dashboard/**/*.{js,ts,mjs,cjs,vue}',
+        'weapp-vite/packages/dashboard/**/*.{js,ts,mjs,cjs,vue}',
         'apps/socket-io-chat/web/**/*.{js,ts,vue}',
         'website/**/*.{js,ts,vue}',
         'weapp-vite/packages/weapp-vite/example/**/*.{js,ts,tsx,vue}',
@@ -118,7 +118,7 @@ export default await defineEslintConfig({
           'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-          'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
           'weapp-vite/packages-runtime/web-apis/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'weapp-vite/@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
@@ -132,7 +132,7 @@ export default await defineEslintConfig({
         'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-        'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
         'weapp-vite/@weapp-core/shared/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'apps/wevu-graphics-games/src/**/*.ts',
@@ -258,7 +258,7 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/oxfmt/package.json', 'packages/oxlint/package.json', 'weapp-vite/packages/language-service/package.json'],
+      files: ['weapp-vite/packages/oxfmt/package.json', 'weapp-vite/packages/oxlint/package.json', 'weapp-vite/packages/language-service/package.json'],
       rules: {
         // 格式入口依赖跨平台进程启动及与 Vite Plus 一致的路径 glob 语义。
         'e18e/ban-dependencies': ['warn', { allowed: ['execa', 'fast-glob'] }],
@@ -299,7 +299,7 @@ export default await defineEslintConfig({
       },
     }, {
       // Preserve Windows command resolution, abort handling and process cleanup semantics.
-      files: ['weapp-vite/packages/weapp-ide-cli/package.json', 'packages/agent-core/package.json', 'packages/agent-mini-program/package.json', 'packages/agent-cli/package.json', 'weapp-vite/packages/acceptance/package.json'],
+      files: ['weapp-vite/packages/weapp-ide-cli/package.json', 'weapp-vite/packages/agent-core/package.json', 'weapp-vite/packages/agent-mini-program/package.json', 'weapp-vite/packages/agent-cli/package.json', 'weapp-vite/packages/acceptance/package.json'],
       rules: {
         'e18e/ban-dependencies': 'off',
       },

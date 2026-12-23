@@ -263,7 +263,7 @@
       "path": "./packages-runtime/wevu-hooks"
     },
     {
-      "path": "./packages-runtime/wevu-query"
+      "path": "./weapp-vite/packages-runtime/wevu-query"
     },
     {
       "path": "./weapp-vite/packages-runtime/wevu/test-d"
@@ -278,7 +278,7 @@
       "path": "./weapp-vite/packages/create-weapp-vite"
     },
     {
-      "path": "./packages/dashboard"
+      "path": "./weapp-vite/packages/dashboard"
     },
     {
       "path": "./weapp-vite/packages/devtools-runtime"
@@ -290,7 +290,7 @@
       "path": "./weapp-vite/packages/miniprogram-automator"
     },
     {
-      "path": "./packages/qr"
+      "path": "./weapp-vite/packages/qr"
     },
     {
       "path": "./weapp-vite/packages/rolldown-require/test/fixture/resolve-tsconfig-paths"

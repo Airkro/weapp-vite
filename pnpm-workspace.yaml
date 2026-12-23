@@ -26,6 +26,14 @@ packages:
   - weapp-vite/packages/weapp-ide-cli
   - weapp-vite/packages/miniprogram-automator
   - weapp-vite/packages/devtools-runtime
+  - weapp-vite/packages/agent-cli
+  - weapp-vite/packages/agent-core
+  - weapp-vite/packages/agent-mini-program
+  - weapp-vite/packages/agent-providers
+  - weapp-vite/packages/dashboard
+  - weapp-vite/packages/oxfmt
+  - weapp-vite/packages/oxlint
+  - weapp-vite/packages/qr
   - weapp-vite/packages-runtime/wevu
   - weapp-vite/packages-runtime/wevu-compiler
   - weapp-vite/packages-runtime/i18n
@@ -35,6 +43,7 @@ packages:
   - weapp-vite/packages-runtime/web
   - weapp-vite/packages-runtime/glass-easel-web-adapter
   - weapp-vite/packages-runtime/wevu-test-utils
+  - weapp-vite/packages-runtime/wevu-query
   - weapp-vite/mpcore/packages/*
   - weapp-vite/mpcore/demos/*
   - weapp-vite/@weapp-core/*
