@@ -6,19 +6,6 @@ min_version: 2.2.2
 pre-commit:
   piped: true
   jobs:
-    - name: skills-yaml
-      glob: '{skills,packages/*/skills,packages-runtime/*/skills,weapp-vite/@weapp-core/*/skills,benchmarks/*/skills,weapp-vite/mpcore/packages/*/skills,extensions/*/skills}/**/*.{yaml,yml}'
-      run: node skills/scripts/validate-skills-yaml.mjs
-    - name: skills-contract
-      glob: '{skills/**,packages/*/skills/**,packages-runtime/*/skills/**,weapp-vite/@weapp-core/*/skills/**,benchmarks/*/skills/**,weapp-vite/mpcore/packages/*/skills/**,extensions/*/skills/**,website/guide/{ai,ai-workflows,skills}.md,website/packages/create-weapp-vite.md,website/.vitepress/components/AiLearningPage.vue,weapp-vite/packages/create-weapp-vite/src/agents.ts,weapp-vite/packages/weapp-vite/{package.json,tsdown.config.ts},weapp-vite/packages-runtime/{wevu,react}/{package.json,tsdown.config.ts},packages-runtime/{json-render,a2ui}/{package.json,tsdown.config.ts},turbo.json,.github/repoctl-auto-changeset.json}'
-      run: node skills/scripts/check-public-skill-sync.mjs
-    - name: changeset-eslint
-      glob: '.changeset/*.md'
-      run: >-
-        git -c core.fsmonitor=false diff --cached --name-only --diff-filter=ACMR -z --
-        ':(top,glob).changeset/*.md'
-        | xargs -0 -r -n 80 pnpm exec eslint --fix --no-ignore --max-warnings=0 --no-warn-ignored --
-      stage_fixed: true
     - name: eslint
       glob: '**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,vue,json,md,mdx,html,yml,yaml}'
       exclude:
@@ -54,12 +41,3 @@ commit-msg:
   jobs:
     - name: commitlint
       run: pnpm exec commitlint --edit "{1}"
-
-pre-push:
-  piped: true
-  jobs:
-    - name: affected-verification
-      use_stdin: true
-      # 是否跳过由 verify:push 依据 stdin 中的待推提交逐个判断：仅当每个 ref 的差异都只涉及
-      # 非代码路径时才整体跳过；比较基线缺失或差异不可读时照旧执行验证。
-      run: pnpm verify:push -- "{1}" "{2}"

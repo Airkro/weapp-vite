@@ -41,9 +41,6 @@
       "path": "./weapp-vite/@weapp-core/shared"
     },
     {
-      "path": "./extensions/vscode/extension"
-    },
-    {
       "path": "./extensions/vscode"
     },
     {

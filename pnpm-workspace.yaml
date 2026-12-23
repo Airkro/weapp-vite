@@ -1,6 +1,5 @@
 packages:
   - apps/*
-  - packages/*
   - packages-runtime/*
   - weapp-vite/packages/weapp-vite
   - weapp-vite/packages/acceptance
@@ -41,10 +40,7 @@ packages:
   - weapp-vite/mpcore/packages/*
   - weapp-vite/mpcore/demos/*
   - weapp-vite/@weapp-core/*
-  - extensions/*
-  - '!packages/**/test/**'
   - '!packages-runtime/**/test/**'
-  - '!@weapp-core/**/test/**'
 
 versioning:
   fixed:
@@ -269,5 +265,3 @@ allowBuilds:
   workerd: true
 
 shamefullyHoist: true
-patchedDependencies:
-  vite@8.4.5: patches/vite@8.4.5.patch
