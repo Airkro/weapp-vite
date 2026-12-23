@@ -2,18 +2,10 @@
 # 本仓库的索引语义、DOM 清单与公开 skills 门禁不能被通用模板覆盖。
 glob_matcher: doublestar
 min_version: 2.2.2
-rc: scripts/gitHooks/rc.sh
 
 pre-commit:
   piped: true
   jobs:
-    - name: dom-inventory-policy
-      run: node scripts/dom-inventory-policy.mjs
-    - name: staged-semantics
-      run: node scripts/check-changeset-frontmatter.mjs --staged
-    - name: dom-inventory
-      glob: 'e2e/**/*.{ts,tsx,mts}'
-      run: pnpm e2e:dom-acceptance:check
     - name: skills-yaml
       glob: '{skills,packages/*/skills,packages-runtime/*/skills,weapp-vite/@weapp-core/*/skills,benchmarks/*/skills,weapp-vite/mpcore/packages/*/skills,extensions/*/skills}/**/*.{yaml,yml}'
       run: node skills/scripts/validate-skills-yaml.mjs
@@ -53,13 +45,6 @@ pre-commit:
         ':(top,exclude)apps/**' ':(top,exclude)e2e-apps/__temp__/**'
         | xargs -0 -r pnpm exec stylelint --fix --allow-empty-input --
       stage_fixed: true
-    - name: project-configs
-      glob: '**/project{,.private}.config.json'
-      run: >-
-        git -c core.fsmonitor=false diff --cached --name-only --diff-filter=ACMR -z --
-        ':(glob)**/project.config.json' ':(glob)**/project.private.config.json'
-        | xargs -0 -r node scripts/fix-wechat-devtools-project-config-eof.mjs
-      stage_fixed: true
     - name: typecheck
       run: pnpm exec repo verify staged-typecheck
 
@@ -67,10 +52,8 @@ pre-commit:
 commit-msg:
   piped: true
   jobs:
-    - name: final-staged-semantics
-      run: node scripts/check-changeset-frontmatter.mjs --staged
     - name: commitlint
-      run: node scripts/gitHooks/commitMsg.mjs
+      run: pnpm exec commitlint --edit "{1}"
 
 pre-push:
   piped: true

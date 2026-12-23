@@ -6,14 +6,14 @@ import process from 'node:process'
 import YAML from 'yaml'
 import skillCases from '../../maintainers/skillValidation/cases.json' with { type: 'json' }
 import skillFeedback from '../../maintainers/skillValidation/feedback.json' with { type: 'json' }
-import { validateCaseCatalog, validateEvidenceReport, validateFeedbackCatalog } from '../../scripts/skillValidation/contracts.mjs'
-import { hashSkillTree } from '../../scripts/skillValidation/fixtures.mjs'
+import { validateCaseCatalog, validateEvidenceReport, validateFeedbackCatalog } from '../../weapp-vite/scripts/skillValidation/contracts.mjs'
+import { hashSkillTree } from '../../weapp-vite/scripts/skillValidation/fixtures.mjs'
 import { describeCaseIssues } from './case-diagnostics.mjs'
 import { validateConsumerGuide } from './consumer-guide.mjs'
 import { discoverPackageSkills, discoverPublicSkillSources } from './package-skills.mjs'
 import { parseTriggerRegressionCases } from './skill-trigger-regression-cases.mjs'
 
-const CONSUMER_GUIDE = 'website/guide/skills.md'
+const CONSUMER_GUIDE = 'weapp-vite/website/guide/skills.md'
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---/
 const TRIGGER_REGRESSION_CHECKLIST = 'skills/skill-trigger-regression-checklist.md'
 const QUOTED_INTERFACE_REGEX = /^\s+(display_name|short_description|default_prompt):\s+(['"]).*\2$/gm

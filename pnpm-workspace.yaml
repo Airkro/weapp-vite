@@ -1,13 +1,6 @@
 packages:
-  - apps/*
-  - packages-private/*
-  - e2e-apps/*
-  - templates/*
-  - test/fixture-projects/weapp-vite/*
-  - '!test/fixture-projects/weapp-vite/.tmp-*'
   - packages/*
   - packages-runtime/*
-  - benchmarks/*
   - weapp-vite/packages/weapp-vite
   - weapp-vite/packages/acceptance
   - weapp-vite/packages/ast
@@ -48,10 +41,8 @@ packages:
   - weapp-vite/mpcore/demos/*
   - weapp-vite/@weapp-core/*
   - extensions/*
-  - website
   - '!packages/**/test/**'
   - '!packages-runtime/**/test/**'
-  - '!benchmarks/**/test/**'
   - '!@weapp-core/**/test/**'
 
 versioning:
