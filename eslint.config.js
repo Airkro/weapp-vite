@@ -6,7 +6,7 @@ const jiti = createJiti(import.meta.url)
 const {
   createMiniProgramRuntimeConfig,
   miniProgramRuntimePlugin,
-} = await jiti.import('./packages/eslint/src/miniProgramRuntime.ts')
+} = await jiti.import('./weapp-vite/packages/eslint/src/miniProgramRuntime.ts')
 
 export default await defineEslintConfig({
   options: {
@@ -59,11 +59,11 @@ export default await defineEslintConfig({
       '**/.wevu-config/**',
       'website/blog/release1_7.md',
       'node_modules/**',
-      'packages/vite-plugin-performance/*.md',
+      'weapp-vite/packages/vite-plugin-performance/*.md',
       'website/guide/module.md',
       'weapp-vite/packages/weapp-vite/modules/**',
-      'packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
-      'packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
+      'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
+      'weapp-vite/packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
       'packages/qr/src/vendor/reader/**',
       'packages/qr/src/vendor/terminal/**',
       'templates/weapp-vite-wevu-tailwindcss-tdesign-retail-template/src/pages/category/components/goods-category/components/c-sidebar/README.md',
@@ -115,7 +115,7 @@ export default await defineEslintConfig({
     }, {
       ...createMiniProgramRuntimeConfig({
         files: [
-          'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
@@ -129,7 +129,7 @@ export default await defineEslintConfig({
       }),
     }, {
       files: [
-        'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
@@ -252,13 +252,13 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/upload/package.json'],
+      files: ['weapp-vite/packages/upload/package.json'],
       rules: {
         // 上传凭据保留 .env 声明顺序与 dotenv-expand 引用展开；升版复用 npm 的 semver 与 tinyexec 子进程语义。
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/oxfmt/package.json', 'packages/oxlint/package.json', 'packages/language-service/package.json'],
+      files: ['packages/oxfmt/package.json', 'packages/oxlint/package.json', 'weapp-vite/packages/language-service/package.json'],
       rules: {
         // 格式入口依赖跨平台进程启动及与 Vite Plus 一致的路径 glob 语义。
         'e18e/ban-dependencies': ['warn', { allowed: ['execa', 'fast-glob'] }],
@@ -273,7 +273,7 @@ export default await defineEslintConfig({
       files: [
         'weapp-vite/packages/weapp-vite/package.json',
         'weapp-vite/packages/create-weapp-vite/package.json',
-        'packages/upload/src/autoMetadata.ts',
+        'weapp-vite/packages/upload/src/autoMetadata.ts',
       ],
       rules: {
         // 构建器、脚手架与上传升版复用 npm 的 semver caret、预发布和版本递增语义。
@@ -292,14 +292,14 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/tailwindcss/package.json'],
+      files: ['weapp-vite/packages/tailwindcss/package.json'],
       rules: {
         // 来源匹配保留上游 micromatch 的 glob、隐藏文件与异常短路语义。
         'e18e/ban-dependencies': 'off',
       },
     }, {
       // Preserve Windows command resolution, abort handling and process cleanup semantics.
-      files: ['packages/weapp-ide-cli/package.json', 'packages/agent-core/package.json', 'packages/agent-mini-program/package.json', 'packages/agent-cli/package.json', 'weapp-vite/packages/acceptance/package.json'],
+      files: ['weapp-vite/packages/weapp-ide-cli/package.json', 'packages/agent-core/package.json', 'packages/agent-mini-program/package.json', 'packages/agent-cli/package.json', 'weapp-vite/packages/acceptance/package.json'],
       rules: {
         'e18e/ban-dependencies': 'off',
       },
@@ -310,7 +310,7 @@ export default await defineEslintConfig({
         'e18e/ban-dependencies': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/Element.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/Element.ts'],
       rules: {
         'ts/no-use-before-define': 'off',
       },
@@ -372,12 +372,12 @@ export default await defineEslintConfig({
         'e18e/prefer-static-regex': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/internal/compat.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/internal/compat.ts'],
       rules: {
         'e18e/prefer-static-regex': 'off',
       },
     }, {
-      files: ['packages/miniprogram-automator/src/internal/compat/strings.ts'],
+      files: ['weapp-vite/packages/miniprogram-automator/src/internal/compat/strings.ts'],
       rules: {
         'e18e/prefer-static-regex': 'off',
       },

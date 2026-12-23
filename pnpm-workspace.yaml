@@ -16,11 +16,25 @@ packages:
   - weapp-vite/packages/hmr
   - weapp-vite/packages/rolldown-require
   - weapp-vite/packages/wxml
+  - weapp-vite/packages/eslint
+  - weapp-vite/packages/language-service
+  - weapp-vite/packages/volar
+  - weapp-vite/packages/mcp
+  - weapp-vite/packages/tailwindcss
+  - weapp-vite/packages/upload
+  - weapp-vite/packages/vite-plugin-performance
+  - weapp-vite/packages/weapp-ide-cli
+  - weapp-vite/packages/miniprogram-automator
+  - weapp-vite/packages/devtools-runtime
   - weapp-vite/packages-runtime/wevu
   - weapp-vite/packages-runtime/wevu-compiler
   - weapp-vite/packages-runtime/i18n
   - weapp-vite/packages-runtime/weapi
   - weapp-vite/packages-runtime/web-apis
+  - weapp-vite/packages-runtime/react
+  - weapp-vite/packages-runtime/web
+  - weapp-vite/packages-runtime/glass-easel-web-adapter
+  - weapp-vite/packages-runtime/wevu-test-utils
   - weapp-vite/mpcore/packages/*
   - weapp-vite/mpcore/demos/*
   - weapp-vite/@weapp-core/*

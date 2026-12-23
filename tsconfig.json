@@ -251,7 +251,7 @@
       "path": "./weapp-vite/packages-runtime/web-apis"
     },
     {
-      "path": "./packages-runtime/web"
+      "path": "./weapp-vite/packages-runtime/web"
     },
     {
       "path": "./weapp-vite/packages-runtime/wevu-compiler"
@@ -281,13 +281,13 @@
       "path": "./packages/dashboard"
     },
     {
-      "path": "./packages/devtools-runtime"
+      "path": "./weapp-vite/packages/devtools-runtime"
     },
     {
-      "path": "./packages/mcp"
+      "path": "./weapp-vite/packages/mcp"
     },
     {
-      "path": "./packages/miniprogram-automator"
+      "path": "./weapp-vite/packages/miniprogram-automator"
     },
     {
       "path": "./packages/qr"
@@ -299,13 +299,13 @@
       "path": "./weapp-vite/packages/rolldown-require"
     },
     {
-      "path": "./packages/vite-plugin-performance"
+      "path": "./weapp-vite/packages/vite-plugin-performance"
     },
     {
-      "path": "./packages/volar"
+      "path": "./weapp-vite/packages/volar"
     },
     {
-      "path": "./packages/weapp-ide-cli"
+      "path": "./weapp-vite/packages/weapp-ide-cli"
     },
     {
       "path": "./weapp-vite/packages/weapp-vite"

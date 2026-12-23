@@ -18,7 +18,7 @@ pre-commit:
       glob: '{skills,packages/*/skills,packages-runtime/*/skills,weapp-vite/@weapp-core/*/skills,benchmarks/*/skills,weapp-vite/mpcore/packages/*/skills,extensions/*/skills}/**/*.{yaml,yml}'
       run: node skills/scripts/validate-skills-yaml.mjs
     - name: skills-contract
-      glob: '{skills/**,packages/*/skills/**,packages-runtime/*/skills/**,weapp-vite/@weapp-core/*/skills/**,benchmarks/*/skills/**,weapp-vite/mpcore/packages/*/skills/**,extensions/*/skills/**,website/guide/{ai,ai-workflows,skills}.md,website/packages/create-weapp-vite.md,website/.vitepress/components/AiLearningPage.vue,weapp-vite/packages/create-weapp-vite/src/agents.ts,weapp-vite/packages/weapp-vite/{package.json,tsdown.config.ts},weapp-vite/packages-runtime/wevu/{package.json,tsdown.config.ts},packages-runtime/{react,json-render,a2ui}/{package.json,tsdown.config.ts},turbo.json,.github/repoctl-auto-changeset.json}'
+      glob: '{skills/**,packages/*/skills/**,packages-runtime/*/skills/**,weapp-vite/@weapp-core/*/skills/**,benchmarks/*/skills/**,weapp-vite/mpcore/packages/*/skills/**,extensions/*/skills/**,website/guide/{ai,ai-workflows,skills}.md,website/packages/create-weapp-vite.md,website/.vitepress/components/AiLearningPage.vue,weapp-vite/packages/create-weapp-vite/src/agents.ts,weapp-vite/packages/weapp-vite/{package.json,tsdown.config.ts},weapp-vite/packages-runtime/{wevu,react}/{package.json,tsdown.config.ts},packages-runtime/{json-render,a2ui}/{package.json,tsdown.config.ts},turbo.json,.github/repoctl-auto-changeset.json}'
       run: node skills/scripts/check-public-skill-sync.mjs
     - name: changeset-eslint
       glob: '.changeset/*.md'
