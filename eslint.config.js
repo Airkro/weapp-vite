@@ -42,8 +42,8 @@ export default await defineEslintConfig({
       '**/dist-plugin/**',
       '**/dist-web/**',
       '**/build/**',
-      '!packages/weapp-vite/src/cli/commands/build/',
-      '!packages/weapp-vite/src/cli/commands/build/**',
+      '!weapp-vite/packages/weapp-vite/src/cli/commands/build/',
+      '!weapp-vite/packages/weapp-vite/src/cli/commands/build/**',
       '**/coverage/**',
       '!scripts/templateCorpus/coverage/',
       '!scripts/templateCorpus/coverage/**',
@@ -61,7 +61,7 @@ export default await defineEslintConfig({
       'node_modules/**',
       'packages/vite-plugin-performance/*.md',
       'website/guide/module.md',
-      'packages/weapp-vite/modules/**',
+      'weapp-vite/packages/weapp-vite/modules/**',
       'packages/miniprogram-automator/src/internal/qr/vendor/reader/**',
       'packages/miniprogram-automator/src/internal/qr/vendor/terminal/**',
       'packages/qr/src/vendor/reader/**',
@@ -91,9 +91,9 @@ export default await defineEslintConfig({
         'packages/dashboard/**/*.{js,ts,mjs,cjs,vue}',
         'apps/socket-io-chat/web/**/*.{js,ts,vue}',
         'website/**/*.{js,ts,vue}',
-        'packages/weapp-vite/example/**/*.{js,ts,tsx,vue}',
-        'mpcore/demos/web/**/*.{js,ts,tsx,vue}',
-        'mpcore/packages/simulator/e2e/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/packages/weapp-vite/example/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/mpcore/demos/web/**/*.{js,ts,tsx,vue}',
+        'weapp-vite/mpcore/packages/simulator/e2e/**/*.{js,ts,tsx,vue}',
       ],
       rules: {
         'wevu/no-risky-api': 'off',
@@ -116,7 +116,7 @@ export default await defineEslintConfig({
       ...createMiniProgramRuntimeConfig({
         files: [
           'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-          'packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+          'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
           'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
@@ -130,7 +130,7 @@ export default await defineEslintConfig({
     }, {
       files: [
         'packages-runtime/react/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
-        'packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
+        'weapp-vite/packages-runtime/wevu/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-pixijs/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/wevu-query/src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}',
         'packages-runtime/json-render/src/{catalog,compat,core,path,projection,renderer,stream,types,useRenderer,validation}.ts',
@@ -271,7 +271,7 @@ export default await defineEslintConfig({
       },
     }, {
       files: [
-        'packages/weapp-vite/package.json',
+        'weapp-vite/packages/weapp-vite/package.json',
         'packages/create-weapp-vite/package.json',
         'packages/upload/src/autoMetadata.ts',
       ],

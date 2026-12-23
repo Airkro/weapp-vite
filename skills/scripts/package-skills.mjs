@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 /* eslint-disable e18e/ban-dependencies -- workspace package discovery follows the same fast-glob contract as repository release checks. */
@@ -61,11 +62,29 @@ export async function discoverPackageSkills(cwd = repositoryRoot) {
   const hasGit = await fs.access(path.join(cwd, '.git')).then(() => true, error => error.code === 'ENOENT' ? false : Promise.reject(error))
   let tracked
   if (hasGit) {
+    const gitEnv = { ...process.env }
+    delete gitEnv.GIT_DIR
+    delete gitEnv.GIT_WORK_TREE
+    delete gitEnv.GIT_INDEX_FILE
     const files = discovered.flatMap(pkg => pkg.skills.map(skill => skill.file))
     const { stdout } = files.length > 0
-      ? await execFileAsync('git', ['ls-files', '-z', '--', ...files], { cwd })
+      ? await execFileAsync('git', ['ls-files', '-z', '--', ...files], { cwd, env: gitEnv })
       : { stdout: '' }
     tracked = new Set(stdout.split('\0').filter(Boolean).map(file => file.replaceAll('\\', '/')))
+    const { stdout: submoduleConfig } = await execFileAsync('git', ['config', '--file', '.gitmodules', '--get-regexp', '^submodule\\..*\\.path$'], { cwd, env: gitEnv })
+      .catch(() => ({ stdout: '' }))
+    const submodulePaths = submoduleConfig.split(/\r?\n/u).map(line => line.trim().split(/\s+/u)[1]).filter(Boolean)
+    for (const submodulePath of submodulePaths) {
+      const prefix = `${submodulePath}/`
+      const submoduleFiles = files.filter(file => file.startsWith(prefix)).map(file => file.slice(prefix.length))
+      if (submoduleFiles.length === 0) {
+        continue
+      }
+      const { stdout: submoduleTracked } = await execFileAsync('git', ['ls-files', '-z', '--', ...submoduleFiles], { cwd: path.join(cwd, submodulePath), env: gitEnv })
+      for (const file of submoduleTracked.split('\0').filter(Boolean)) {
+        tracked.add(`${prefix}${file.replaceAll('\\', '/')}`)
+      }
+    }
   }
   return discovered.map(pkg => ({
     ...pkg,

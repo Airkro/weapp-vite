@@ -8,8 +8,10 @@ packages:
   - packages/*
   - packages-runtime/*
   - benchmarks/*
-  - mpcore/packages/*
-  - mpcore/demos/*
+  - weapp-vite/packages/weapp-vite
+  - weapp-vite/packages-runtime/wevu
+  - weapp-vite/mpcore/packages/*
+  - weapp-vite/mpcore/demos/*
   - '@weapp-core/*'
   - extensions/*
   - website

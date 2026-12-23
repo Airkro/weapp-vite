@@ -14,7 +14,7 @@ test/fixture-projects/weapp-vite/shared-chunk-modes/node_modules/*
 e2e-apps/chunk-modes/node_modules/*
 !e2e-apps/chunk-modes/node_modules/fake-pkg/
 !e2e-apps/chunk-modes/node_modules/fake-pkg/**
-packages/weapp-vite/test/fixtures/asset/src/typed-router.d.ts
+weapp-vite/packages/weapp-vite/test/fixtures/asset/src/typed-router.d.ts
 .pnp
 .pnp.js
 
@@ -34,8 +34,8 @@ coverage
 .next/
 out/
 build
-!packages/weapp-vite/src/cli/commands/build/
-!packages/weapp-vite/src/cli/commands/build/**
+!weapp-vite/packages/weapp-vite/src/cli/commands/build/
+!weapp-vite/packages/weapp-vite/src/cli/commands/build/**
 
 # misc
 .DS_Store
@@ -76,14 +76,14 @@ dist-web
 packages/wevu/.cache
 vite.config.ts.timestamp-*.mjs
 .vite-inspect
-packages/weapp-vite/test/fixtures/subpackage-dayjs/dist-duplicate
-packages/weapp-vite/test/fixtures/subpackage-dayjs/dist-hoist
-packages/weapp-vite/test/fixtures/shared-chunk-modes/dist-matrix
-packages/weapp-vite/test/fixtures/asset/typed-router.d.ts
-packages/weapp-vite/modules/analyze-dashboard
+weapp-vite/packages/weapp-vite/test/fixtures/subpackage-dayjs/dist-duplicate
+weapp-vite/packages/weapp-vite/test/fixtures/subpackage-dayjs/dist-hoist
+weapp-vite/packages/weapp-vite/test/fixtures/shared-chunk-modes/dist-matrix
+weapp-vite/packages/weapp-vite/test/fixtures/asset/typed-router.d.ts
+weapp-vite/packages/weapp-vite/modules/analyze-dashboard
 .vite
-packages/weapp-vite/test/fixtures/lib-mode/.tmp-dist
-packages/weapp-vite/test/fixtures/lib-mode/.tmp-dist-lib
+weapp-vite/packages/weapp-vite/test/fixtures/lib-mode/.tmp-dist
+weapp-vite/packages/weapp-vite/test/fixtures/lib-mode/.tmp-dist-lib
 e2e-apps/chunk-modes/dist-matrix
 e2e-apps/__temp__/
 e2e-apps/github-issues/dist-issue-*
@@ -92,7 +92,7 @@ e2e-apps/lib-mode/dist-lib
 e2e-apps/lib-mode/dist-lib-file
 e2e-apps/lib-mode/dist-matrix
 
-packages/weapp-vite/test-d/.tmp-tsd
+weapp-vite/packages/weapp-vite/test-d/.tmp-tsd
 .playwright-cli
 .playwright-mcp
 .vitest/
@@ -126,7 +126,7 @@ website/public/llms-index.json
 website/public/seo-quality-report.json
 
 # simulator browser test artifacts
-mpcore/packages/simulator/e2e/__screenshots__/
+weapp-vite/mpcore/packages/simulator/e2e/__screenshots__/
 
 # Reproducible external source/build caches
 /.cache/
