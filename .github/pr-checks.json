@@ -78,6 +78,7 @@
       "packages/weapp-ide-cli/**",
       "packages/wxml/**",
       "packages-runtime/a2ui/**",
+      "packages-runtime/echarts/**",
       "packages-runtime/glass-easel-web-adapter/**",
       "packages-runtime/i18n/**",
       "packages-runtime/json-render/**",

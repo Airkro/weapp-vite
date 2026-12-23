@@ -57,7 +57,7 @@ function evaluateJobCondition(job: WorkflowJob, { context, eventName = 'workflow
     github: { event_name: eventName },
     inputs: { 'pr_context': JSON.stringify(context), 'hmr-diagnostic': diagnostic },
     needs: {
-      build: { result: buildResult },
+      'build': { result: buildResult },
       'e2e-workspace-build-ubuntu': { result: buildResult },
       'e2e-workspace-build-macos': { result: buildResult },
     },

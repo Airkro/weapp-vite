@@ -399,10 +399,13 @@ describe('manual PR target resolution', () => {
       workspaceHmr: true,
     })
     const workflowRoot = path.resolve(import.meta.dirname, '../../.github/workflows')
-    const referenced = new Set()
+    const sources = [await readFile(path.resolve(import.meta.dirname, '../../.github/scripts/ci-platforms.mjs'), 'utf8')]
     for (const name of (await readdir(workflowRoot)).filter(file => /\.ya?ml$/u.test(file))) {
-      const source = await readFile(path.join(workflowRoot, name), 'utf8')
-      for (const [, scope] of source.matchAll(/\bscopes\.(\w+)/gu)) {
+      sources.push(await readFile(path.join(workflowRoot, name), 'utf8'))
+    }
+    const referenced = new Set()
+    for (const source of sources) {
+      for (const [, scope] of source.matchAll(/\bscopes\??\.(\w+)/gu)) {
         referenced.add(scope)
       }
     }
