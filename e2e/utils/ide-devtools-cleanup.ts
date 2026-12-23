@@ -1,5 +1,5 @@
 import process from 'node:process'
-import { MANAGED_PROJECT_JOURNAL_ENV } from '../../weapp-vite/packages/weapp-ide-cli/src/devtoolsProjectOwnership/index'
+import { MANAGED_PROJECT_JOURNAL_ENV } from 'weapp-ide-cli'
 import { cleanupResidualDevProcesses } from './dev-process-cleanup'
 import { cleanupOwnedDevtoolsProcesses } from './devtoolsProcessOwnership'
 import { waitForDevtoolsLogQuiescence } from './ide-devtools-logs'

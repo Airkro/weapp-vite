@@ -41,9 +41,6 @@
       "path": "./weapp-vite/@weapp-core/shared"
     },
     {
-      "path": "./extensions/vscode"
-    },
-    {
       "path": "./weapp-vite/mpcore/demos/web"
     },
     {
@@ -159,6 +156,21 @@
     },
     {
       "path": "./apps/wevu-vue-demo"
+    },
+    {
+      "path": "./packages-runtime/a2ui"
+    },
+    {
+      "path": "./packages-runtime/bloub"
+    },
+    {
+      "path": "./packages-runtime/echarts"
+    },
+    {
+      "path": "./packages-runtime/json-render"
+    },
+    {
+      "path": "./packages-runtime/json-render-components"
     }
   ],
   "files": []

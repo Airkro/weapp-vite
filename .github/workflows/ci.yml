@@ -49,10 +49,16 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: Stylelint
+        run: pnpm lint:style
       - name: Check package metadata
         run: pnpm check:packages
       - name: Build packages
         run: pnpm build
+      - name: Check package artifacts
+        run: pnpm check:packages:artifacts
+      - name: Typecheck E2E
+        run: pnpm typecheck:e2e
       - name: Pack package tarballs
         run: |
           mkdir -p "$RUNNER_TEMP/weapp-packs"

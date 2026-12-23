@@ -556,6 +556,12 @@ importers:
       '@weapp-core/constants':
         specifier: workspace:*
         version: link:weapp-vite/@weapp-core/constants
+      '@weapp-core/shared':
+        specifier: workspace:*
+        version: link:weapp-vite/@weapp-core/shared
+      '@weapp-vite/devtools-runtime':
+        specifier: workspace:*
+        version: link:weapp-vite/packages/devtools-runtime
       '@weapp-vite/miniprogram-automator':
         specifier: workspace:*
         version: link:weapp-vite/packages/miniprogram-automator
@@ -628,6 +634,9 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.48(typescript@6.0.3)
+      weapp-ide-cli:
+        specifier: workspace:*
+        version: link:weapp-vite/packages/weapp-ide-cli
       yaml:
         specifier: 'catalog:'
         version: 2.9.1

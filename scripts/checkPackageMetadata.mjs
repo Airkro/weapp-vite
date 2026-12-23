@@ -10,6 +10,7 @@ const ECOSYSTEM_ISSUES = 'https://github.com/weapp-vite/ecosystem/issues'
 const UPSTREAM_REPOSITORY = 'github.com/weapp-vite/weapp-vite'
 
 const errors = []
+const checkArtifacts = process.argv.includes('--artifacts')
 
 function check(condition, message) {
   if (!condition) {
@@ -26,6 +27,61 @@ function checkRepositoryMetadata(manifest, label) {
   check(manifest.bugs?.url === ECOSYSTEM_ISSUES, `${label}: bugs.url 应指向 ecosystem issues`)
   if (manifest.homepage) {
     check(!manifest.homepage.includes(UPSTREAM_REPOSITORY), `${label}: homepage 仍指向原仓`)
+  }
+}
+
+function isExistingPath(file) {
+  return fs.existsSync(file)
+}
+
+function checkExportTarget(target, packageDir, label, exportName) {
+  if (typeof target === 'string') {
+    if (!target.startsWith('./')) {
+      return
+    }
+    const wildcardIndex = target.indexOf('*')
+    if (wildcardIndex >= 0) {
+      const prefix = target.slice(0, wildcardIndex)
+      const directory = path.join(packageDir, prefix.endsWith('/') ? prefix.slice(0, -1) : path.dirname(prefix))
+      check(isExistingPath(directory), `${label}: export ${exportName} 的产物目录 ${target} 不存在`)
+      if (isExistingPath(directory)) {
+        const entries = fs.readdirSync(directory)
+        check(entries.length > 0, `${label}: export ${exportName} 的产物目录 ${target} 为空`)
+      }
+      return
+    }
+    check(isExistingPath(path.join(packageDir, target)), `${label}: export ${exportName} 指向的产物 ${target} 不存在`)
+    return
+  }
+  if (Array.isArray(target)) {
+    for (const item of target) {
+      checkExportTarget(item, packageDir, label, exportName)
+    }
+    return
+  }
+  if (target && typeof target === 'object') {
+    for (const item of Object.values(target)) {
+      checkExportTarget(item, packageDir, label, exportName)
+    }
+  }
+}
+
+function checkPackageArtifacts(manifest, packageDir, label) {
+  const files = Array.isArray(manifest.files) ? manifest.files : []
+  check(files.length > 0, `${label}: 应声明 files 发布清单`)
+  for (const entry of files) {
+    check(isExistingPath(path.join(packageDir, entry)), `${label}: files 声明的 ${entry} 不存在`)
+  }
+  for (const field of ['main', 'module', 'types']) {
+    const target = manifest[field]
+    if (typeof target === 'string') {
+      check(isExistingPath(path.join(packageDir, target)), `${label}: ${field} 指向的 ${target} 不存在`)
+    }
+  }
+  if (manifest.exports && typeof manifest.exports === 'object') {
+    for (const [exportName, target] of Object.entries(manifest.exports)) {
+      checkExportTarget(target, packageDir, label, exportName)
+    }
   }
 }
 
@@ -63,6 +119,9 @@ for (const dir of packageDirs) {
       errors.push(`${label}: dependencies.${name} 不应使用 workspace:*，避免发布后锁死精确版本`)
     }
   }
+  if (checkArtifacts) {
+    checkPackageArtifacts(manifest, path.dirname(file), label)
+  }
 }
 
 if (errors.length > 0) {
@@ -70,5 +129,5 @@ if (errors.length > 0) {
   process.exitCode = 1
 }
 else {
-  console.log(`Checked ${packageDirs.length} ecosystem packages.`)
+  console.log(`Checked ${packageDirs.length} ecosystem packages${checkArtifacts ? ' artifacts' : ''}.`)
 }

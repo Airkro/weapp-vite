@@ -1,8 +1,7 @@
 import path from 'node:path'
-import { configDefaults, defineConfig } from 'vitest/config'
-import { excludedE2ETestPatterns } from '../weapp-vite/scripts/e2eProjectScope.ts'
-import { localReporters, localTestPolicy } from '../weapp-vite/scripts/verificationBenchmark/localReporterConfig.mjs'
+import { defineConfig } from 'vitest/config'
 import { DEV_PROCESS_CLEANUP_HOOK_TIMEOUT_MS } from './utils/devProcessCleanup/shutdown.ts'
+import { excludedE2ETestPatterns } from './utils/e2eProjectScope.ts'
 import { ensureIdeWarningReportEnv } from './utils/ideWarningReport.ts'
 import { resolveVitestIncludePatterns } from './utils/vitestTargetFile.ts'
 
@@ -15,7 +14,7 @@ ensureIdeWarningReportEnv()
 
 export default defineConfig({
   test: {
-    exclude: [...configDefaults.exclude, ...excludedE2ETestPatterns()],
+    exclude: excludedE2ETestPatterns(),
     // 参数化标题是 DOM 验收清单的 case 身份，必须保留完整名称。
     taskTitleValueFormatTruncate: Number.POSITIVE_INFINITY,
     include: resolveVitestIncludePatterns(import.meta.dirname, [
@@ -31,7 +30,6 @@ export default defineConfig({
     fileParallelism: false,
     globalSetup: [path.resolve(import.meta.dirname, 'vitest.e2e.machine.global-setup.ts'), DEVTOOLS_GLOBAL_SETUP],
     setupFiles: [path.resolve(import.meta.dirname, './vitest.e2e.dev-process.setup.ts'), DOM_SETUP_FILE, DEVTOOLS_SETUP_FILE],
-    reporters: localReporters(['default', DOM_REPORTER]),
-    ...localTestPolicy(),
+    reporters: ['default', DOM_REPORTER],
   },
 })

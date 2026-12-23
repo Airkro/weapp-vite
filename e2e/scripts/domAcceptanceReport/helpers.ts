@@ -5,7 +5,6 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { isDeepStrictEqual } from 'node:util'
-import { hasVerificationSourceChanges } from '../../../weapp-vite/scripts/verification/generatedEvidence'
 import { assertDomAcceptanceComplete } from '../../utils/domAcceptance/checkpoint'
 import { evaluateExpectedErrors } from './expectedErrors'
 import { evaluateDiagnosticTimestamps } from './runtimeDiagnostics'
@@ -21,6 +20,15 @@ export const ACCEPTANCE_REPORT_DIR_ENV = 'WEAPP_VITE_E2E_ACCEPTANCE_REPORT_DIR'
 export const ACCEPTANCE_TASK_ENV = 'WEAPP_VITE_E2E_ACCEPTANCE_TASK'
 export const ACCEPTANCE_ROOT = path.resolve(import.meta.dirname, '../../..')
 export { e2eReportsRoot } from '../../utils/e2eReportsRoot.ts'
+
+const GENERATED_ACCEPTANCE_EVIDENCE_PREFIX = 'docs/reports/dom-acceptance/'
+const GENERATED_SUITE_REPORT_FILE = /^docs\/reports\/\d{4}-\d{2}-\d{2}-\d{6}-[\w.](?:[\w.-]*[\w.])?-suite-report\/index\.(?:md|json)$/
+
+/** 判断工作区是否存在会改变验证结果的源码改动，忽略自动生成的验收报告。 */
+export function hasVerificationSourceChanges(trackedStatus: string, untrackedFiles: string): boolean {
+  return Boolean(trackedStatus) || untrackedFiles.split('\0')
+    .some(file => file && !file.startsWith(GENERATED_ACCEPTANCE_EVIDENCE_PREFIX) && !GENERATED_SUITE_REPORT_FILE.test(file))
+}
 
 export function isStrictDomAcceptance(env = process.env) {
   return env[DOM_ACCEPTANCE_ENV] === '1'
