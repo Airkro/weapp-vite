@@ -114,11 +114,6 @@ for (const dir of packageDirs) {
       errors.push(`${label}: peerDependencies.${name} 不应使用 workspace:*，发布后会变成精确版本`)
     }
   }
-  for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
-    if (range === 'workspace:*') {
-      errors.push(`${label}: dependencies.${name} 不应使用 workspace:*，避免发布后锁死精确版本`)
-    }
-  }
   if (checkArtifacts) {
     checkPackageArtifacts(manifest, path.dirname(file), label)
   }

@@ -830,7 +830,7 @@ importers:
         specifier: 0.18.0
         version: 0.18.0
       '@wevu/web-apis':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../../weapp-vite/packages-runtime/web-apis
     devDependencies:
       miniprogram-api-typings:
@@ -911,7 +911,7 @@ importers:
         specifier: 0.24.0
         version: 0.24.0(zod@4.6.7)
       '@wevu/json-render-components':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../json-render-components
       zod:
         specifier: 'catalog:'
@@ -939,7 +939,7 @@ importers:
   packages-runtime/wevu-hooks:
     dependencies:
       '@weapp-core/api':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../../weapp-vite/@weapp-core/api
     devDependencies:
       '@wevu/test-utils':

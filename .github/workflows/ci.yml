@@ -47,7 +47,9 @@ jobs:
           cache: pnpm
       - name: Advance submodule to upstream main
         if: github.event_name == 'schedule'
-        run: git submodule update --remote --merge weapp-vite
+        run: |
+          git -C weapp-vite fetch https://github.com/weapp-vite/weapp-vite.git main
+          git -C weapp-vite checkout --detach FETCH_HEAD
       - name: Install dependencies
         run: pnpm install ${{ github.event_name == 'schedule' && '--no-frozen-lockfile' || '--frozen-lockfile' }}
       - name: Typecheck tooling

@@ -47,7 +47,7 @@
     "wevu": "workspace:^"
   },
   "dependencies": {
-    "@weapp-core/api": "workspace:^"
+    "@weapp-core/api": "workspace:*"
   },
   "devDependencies": {
     "@wevu/test-utils": "workspace:*",
