@@ -4,7 +4,7 @@
   "version": "0.1.1",
   "description": "Apache ECharts component and runtime for Wevu mini programs and web",
   "license": "MIT",
-  "homepage": "https://vite.weapp.dev/packages/wevu-echarts",
+  "homepage": "https://github.com/weapp-vite/ecosystem/tree/main/packages-runtime/echarts#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/weapp-vite/ecosystem.git",
